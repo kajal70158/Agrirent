@@ -9,15 +9,23 @@ const mongoose = require('mongoose');
 const db = require('./db');
 
 let MongoUser = null;
+let MongoBooking = null;
 if (process.env.MONGODB_URI) {
   MongoUser = mongoose.model('User', new mongoose.Schema({
     name: String, email: { type: String, unique: true }, phone: String,
-    role: String, location: String, authProvider: String
+    role: String, location: String, authProvider: String, passHash: String
   }, { collection: 'users', timestamps: true }));
+  MongoBooking = mongoose.model('Booking', new mongoose.Schema({
+    id: { type: String, unique: true }, email: String, name: String, equipId: String,
+    equipName: String, price: Number, from: String, to: String, days: Number,
+    total: Number, address: String, payMethod: String, payStatus: String,
+    txnId: String, status: String, ownerEmail: String, driverName: String
+  }, { collection: 'bookings', timestamps: true }));
   mongoose.connect(process.env.MONGODB_URI)
     .then(() => console.log('✅ MongoDB Atlas connected'))
     .catch((err) => console.warn('⚠️ MongoDB connection failed:', err.message));
 }
+const mongoReady = () => Boolean(process.env.MONGODB_URI && mongoose.connection.readyState === 1);
 
 const app = express();
 const PORT = process.env.PORT || 4000;
@@ -69,13 +77,14 @@ app.post('/api/auth/signup', (req, res) => {
   if (db.prepare('SELECT id FROM users WHERE email=?').get(em)) {
     return res.status(409).json({ error: 'Email already registered. Please login.' });
   }
+  const hash = bcrypt.hashSync(password, 10);
   const r = db.prepare('INSERT INTO users (name,email,phone,role,pass_hash,auth_provider,location) VALUES (?,?,?,?,?,?,?)')
-    .run(displayName, em, String(phone || ''), normRole, bcrypt.hashSync(password, 10), 'local', String(location || ''));
+    .run(displayName, em, String(phone || ''), normRole, hash, 'local', String(location || ''));
   const u = db.prepare('SELECT * FROM users WHERE id=?').get(Number(r.lastInsertRowid));
-  if (MongoUser && mongoose.connection.readyState === 1) {
+  if (MongoUser && mongoReady()) {
     MongoUser.findOneAndUpdate(
       { email: em },
-      { name: displayName, email: em, phone: String(phone || ''), role: normRole, location: String(location || ''), authProvider: 'local' },
+      { name: displayName, email: em, phone: String(phone || ''), role: normRole, location: String(location || ''), authProvider: 'local', passHash: hash },
       { upsert: true, new: true }
     ).catch(() => {});
   }
@@ -106,14 +115,19 @@ app.post('/api/auth/google', (req, res) => {
   res.json({ ok: true, user: pub(u) });
 });
 
-app.post('/api/auth/login', (req, res) => {
+app.post('/api/auth/login', async (req, res) => {
   const { email, password } = req.body || {};
   const em = String(email || '').trim().toLowerCase();
-  const u = db.prepare('SELECT * FROM users WHERE email=?').get(em);
-  if (!u) return res.status(401).json({ error: 'Invalid email or password' });
-  if (u.auth_provider === 'google' && !bcrypt.compareSync(String(password || ''), u.pass_hash)) {
-    return res.status(401).json({ error: 'This account uses Google Sign-In. Please click "Login with Google".' });
+  let u = db.prepare('SELECT * FROM users WHERE email=?').get(em);
+  if (!u && MongoUser && mongoReady()) {
+    const mu = await MongoUser.findOne({ email: em }).lean().catch(() => null);
+    if (mu && mu.passHash) {
+      const r = db.prepare('INSERT OR IGNORE INTO users (name,email,phone,role,pass_hash,auth_provider,location) VALUES (?,?,?,?,?,?,?)')
+        .run(mu.name || em.split('@')[0], em, mu.phone || '', normalizeRole(mu.role), mu.passHash, 'local', mu.location || '');
+      u = db.prepare('SELECT * FROM users WHERE email=?').get(em);
+    }
   }
+  if (!u) return res.status(401).json({ error: 'Invalid email or password' });
   if (!bcrypt.compareSync(String(password || ''), u.pass_hash)) {
     return res.status(401).json({ error: 'Invalid email or password' });
   }
@@ -171,7 +185,8 @@ app.post('/api/equipment', auth, (req, res) => {
 app.patch('/api/equipment/:id', auth, (req, res) => {
   const eq = db.prepare('SELECT * FROM equipment WHERE id=?').get(req.params.id);
   if (!eq) return res.status(404).json({ error: 'Equipment not found' });
-  if (eq.owner_email && eq.owner_email !== req.user.email) return res.status(403).json({ error: 'Not authorized' });
+  const canEdit = !eq.owner_email || eq.owner_email === req.user.email || (eq.owner_email === 'renter@agrirent.com' && normalizeRole(req.user.role) === 'Renter');
+  if (!canEdit) return res.status(403).json({ error: 'Not authorized' });
   const { name, category, price, location, description, status, operatorIncluded } = req.body || {};
   db.prepare('UPDATE equipment SET name=?, category=?, price=?, location=?, description=?, status=?, operator_included=? WHERE id=?')
     .run(
@@ -191,7 +206,8 @@ app.patch('/api/equipment/:id', auth, (req, res) => {
 app.delete('/api/equipment/:id', auth, (req, res) => {
   const eq = db.prepare('SELECT * FROM equipment WHERE id=?').get(req.params.id);
   if (!eq) return res.status(404).json({ error: 'Equipment not found' });
-  if (eq.owner_email && eq.owner_email !== req.user.email) return res.status(403).json({ error: 'Not authorized' });
+  const canDel = !eq.owner_email || eq.owner_email === req.user.email || (eq.owner_email === 'renter@agrirent.com' && normalizeRole(req.user.role) === 'Renter');
+  if (!canDel) return res.status(403).json({ error: 'Not authorized' });
   db.prepare('DELETE FROM equipment WHERE id=?').run(eq.id);
   res.json({ ok: true });
 });
@@ -220,56 +236,101 @@ function mapBooking(b) {
   };
 }
 
-app.get('/api/bookings', auth, (req, res) => {
+app.get('/api/bookings', auth, async (req, res) => {
+  if (MongoBooking && mongoReady()) {
+    const docs = await MongoBooking.find({ email: req.user.email }).sort({ createdAt: -1 }).lean().catch(() => null);
+    if (docs) return res.json({ bookings: docs });
+  }
   const rows = db.prepare('SELECT * FROM bookings WHERE email=? ORDER BY created_at DESC').all(req.user.email);
   res.json({ bookings: rows.map(mapBooking) });
 });
 
-app.get('/api/renter/bookings', auth, (req, res) => {
-  const rows = db.prepare(`
-    SELECT b.* FROM bookings b
-    LEFT JOIN equipment e ON b.equip_id = e.id
-    WHERE b.owner_email = ? OR e.owner_email = ?
-    ORDER BY b.created_at DESC
-  `).all(req.user.email, req.user.email);
+app.get('/api/renter/bookings', auth, async (req, res) => {
+  const isRenterUser = normalizeRole(req.user.role) === 'Renter';
+  if (MongoBooking && mongoReady()) {
+    const query = isRenterUser
+      ? { $or: [{ ownerEmail: req.user.email }, { ownerEmail: 'renter@agrirent.com' }, { ownerEmail: '' }] }
+      : { ownerEmail: req.user.email };
+    const docs = await MongoBooking.find(query).sort({ createdAt: -1 }).lean().catch(() => null);
+    if (docs) return res.json({ bookings: docs });
+  }
+  const rows = isRenterUser
+    ? db.prepare(`
+        SELECT b.* FROM bookings b
+        LEFT JOIN equipment e ON b.equip_id = e.id
+        WHERE b.owner_email = ? OR b.owner_email = 'renter@agrirent.com' OR e.owner_email = ? OR e.owner_email = 'renter@agrirent.com'
+        ORDER BY b.created_at DESC
+      `).all(req.user.email, req.user.email)
+    : db.prepare(`
+        SELECT b.* FROM bookings b
+        LEFT JOIN equipment e ON b.equip_id = e.id
+        WHERE b.owner_email = ? OR e.owner_email = ?
+        ORDER BY b.created_at DESC
+      `).all(req.user.email, req.user.email);
   res.json({ bookings: rows.map(mapBooking) });
 });
 
-app.post('/api/bookings', auth, (req, res) => {
-  const { equipId, from, to, days, total, address, payMethod, payStatus, txnId } = req.body || {};
+app.post('/api/bookings', auth, async (req, res) => {
+  const { id: clientId, equipId, equipName: clientEqName, price: clientPrice, ownerEmail: clientOwner, from, to, days, total, address, payMethod, payStatus, txnId } = req.body || {};
   if (!equipId || !from || !to || !address) return res.status(400).json({ error: 'Missing booking fields' });
   const eq = db.prepare('SELECT * FROM equipment WHERE id=?').get(equipId);
-  const id = 'BK' + Date.now().toString().slice(-7);
-  const ownerEmail = eq ? (eq.owner_email || 'renter@agrirent.com') : 'renter@agrirent.com';
-  db.prepare('INSERT INTO bookings (id,email,name,equip_id,equip_name,price,from_date,to_date,days,total,address,pay_method,pay_status,txn_id,status,owner_email) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
-    .run(id, req.user.email, req.user.name, equipId, eq ? eq.name : 'Equipment', eq ? eq.price : 0, from, to, Number(days) || 1, Number(total) || 0, address, payMethod || 'cod', payStatus || (payMethod === 'cod' ? 'pending' : 'paid'), txnId || null, 'pending', ownerEmail);
+  const id = clientId || ('BK' + Date.now().toString().slice(-7));
+  const equipName = eq ? eq.name : (clientEqName || 'Equipment');
+  const price = eq ? eq.price : (Number(clientPrice) || 0);
+  const ownerEmail = eq ? (eq.owner_email || 'renter@agrirent.com') : (clientOwner || 'renter@agrirent.com');
+  const finalPayStatus = payStatus || (payMethod === 'cod' ? 'pending' : 'paid');
+  db.prepare('INSERT OR REPLACE INTO bookings (id,email,name,equip_id,equip_name,price,from_date,to_date,days,total,address,pay_method,pay_status,txn_id,status,owner_email) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+    .run(id, req.user.email, req.user.name, equipId, equipName, price, from, to, Number(days) || 1, Number(total) || 0, address, payMethod || 'cod', finalPayStatus, txnId || null, 'pending', ownerEmail);
+  if (MongoBooking && mongoReady()) {
+    await MongoBooking.findOneAndUpdate(
+      { id },
+      { id, email: req.user.email, name: req.user.name, equipId, equipName, price, from, to, days: Number(days) || 1, total: Number(total) || 0, address, payMethod: payMethod || 'cod', payStatus: finalPayStatus, txnId: txnId || null, status: 'pending', ownerEmail, driverName: '' },
+      { upsert: true, new: true }
+    ).catch(() => {});
+  }
   if (eq) db.prepare('UPDATE equipment SET trips = trips + 1 WHERE id=?').run(eq.id);
-  addNotification(ownerEmail, 'New Booking Request 📥', `${req.user.name} booked ${eq ? eq.name : 'equipment'} (${from} to ${to}).`, 'info');
-  addNotification(req.user.email, 'Booking Placed ✅', `Booking ${id} submitted to owner for ${eq ? eq.name : 'equipment'}.`, 'success');
+  addNotification(ownerEmail, 'New Booking Request 📥', `${req.user.name} booked ${equipName} (${from} to ${to}).`, 'info');
+  addNotification(req.user.email, 'Booking Placed ✅', `Booking ${id} submitted to owner for ${equipName}.`, 'success');
   res.json({ ok: true, id });
 });
 
-app.patch('/api/bookings/:id/cancel', auth, (req, res) => {
+app.patch('/api/bookings/:id/cancel', auth, async (req, res) => {
   const bk = db.prepare('SELECT * FROM bookings WHERE id=? AND email=?').get(req.params.id, req.user.email);
-  if (!bk) return res.status(404).json({ error: 'Booking not found' });
-  db.prepare("UPDATE bookings SET status='cancelled' WHERE id=?").run(bk.id);
-  addNotification(bk.owner_email, 'Booking Cancelled', `Farmer cancelled booking ${bk.id} (${bk.equip_name}).`, 'info');
+  if (bk) db.prepare("UPDATE bookings SET status='cancelled' WHERE id=?").run(bk.id);
+  if (MongoBooking && mongoReady()) {
+    await MongoBooking.updateOne({ id: req.params.id, email: req.user.email }, { status: 'cancelled' }).catch(() => {});
+  }
+  if (!bk && !(MongoBooking && mongoReady())) return res.status(404).json({ error: 'Booking not found' });
+  if (bk) addNotification(bk.owner_email, 'Booking Cancelled', `Farmer cancelled booking ${bk.id} (${bk.equip_name}).`, 'info');
   res.json({ ok: true });
 });
 
-app.patch('/api/bookings/:id/status', auth, (req, res) => {
+app.patch('/api/bookings/:id/status', auth, async (req, res) => {
   const { status, payStatus, driverName } = req.body || {};
   const allowed = ['pending', 'confirmed', 'active', 'completed', 'cancelled'];
   if (status && !allowed.includes(status)) return res.status(400).json({ error: 'Invalid status' });
   const bk = db.prepare('SELECT * FROM bookings WHERE id=?').get(req.params.id);
-  if (!bk) return res.status(404).json({ error: 'Booking not found' });
-  const eq = bk.equip_id ? db.prepare('SELECT owner_email FROM equipment WHERE id=?').get(bk.equip_id) : null;
-  const ownerEmail = bk.owner_email || (eq && eq.owner_email);
-  if (ownerEmail && ownerEmail !== req.user.email) return res.status(403).json({ error: 'Not authorized' });
-  db.prepare('UPDATE bookings SET status=?, pay_status=?, driver_name=? WHERE id=?')
-    .run(status || bk.status, payStatus || bk.pay_status, driverName !== undefined ? driverName : (bk.driver_name || ''), bk.id);
+  const mbk = (!bk && MongoBooking && mongoReady()) ? await MongoBooking.findOne({ id: req.params.id }).lean().catch(() => null) : null;
+  if (!bk && !mbk) return res.status(404).json({ error: 'Booking not found' });
+  const eq = (bk && bk.equip_id) ? db.prepare('SELECT owner_email FROM equipment WHERE id=?').get(bk.equip_id) : null;
+  const ownerEmail = (bk ? bk.owner_email : mbk.ownerEmail) || (eq && eq.owner_email);
+  const isAllowed = !ownerEmail || ownerEmail === req.user.email || (ownerEmail === 'renter@agrirent.com' && normalizeRole(req.user.role) === 'Renter');
+  if (!isAllowed) return res.status(403).json({ error: 'Not authorized' });
+  if (bk) {
+    db.prepare('UPDATE bookings SET status=?, pay_status=?, driver_name=? WHERE id=?')
+      .run(status || bk.status, payStatus || bk.pay_status, driverName !== undefined ? driverName : (bk.driver_name || ''), bk.id);
+  }
+  if (MongoBooking && mongoReady()) {
+    const upd = {};
+    if (status) upd.status = status;
+    if (payStatus) upd.payStatus = payStatus;
+    if (driverName !== undefined) upd.driverName = driverName;
+    await MongoBooking.updateOne({ id: req.params.id }, { $set: upd }).catch(() => {});
+  }
   if (status) {
-    addNotification(bk.email, `Booking ${status.toUpperCase()} 🚜`, `Your booking ${bk.id} (${bk.equip_name}) is now ${status}.`, status === 'cancelled' ? 'info' : 'success');
+    const farmerEmail = bk ? bk.email : mbk.email;
+    const eqName = bk ? bk.equip_name : mbk.equipName;
+    addNotification(farmerEmail, `Booking ${status.toUpperCase()} 🚜`, `Your booking ${req.params.id} (${eqName}) is now ${status}.`, status === 'cancelled' ? 'info' : 'success');
   }
   res.json({ ok: true });
 });

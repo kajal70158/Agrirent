@@ -85,7 +85,7 @@ async function apiFetch(path, opts={}){
   const base = apiBase(); if(!base) throw new Error('no-api');
   const headers = { 'Content-Type':'application/json', ...(opts.headers||{}) };
   const tok = apiToken.get(); if(tok) headers.Authorization = 'Bearer '+tok;
-  const ctrl = new AbortController(); const timer = setTimeout(()=>ctrl.abort(), 6000);
+  const ctrl = new AbortController(); const timer = setTimeout(()=>ctrl.abort(), 25000);
   try{
     const r = await fetch(base+path, {...opts, headers, signal:ctrl.signal});
     const data = await r.json().catch(()=>({}));
@@ -252,7 +252,7 @@ function myBookings(){
   const u = currentUser(); if(!u) return [];
   return getBookings().filter(b=>b.email===u.email).sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));
 }
-function createBooking({equipId, from, to, days, total, address, payMethod='cod', payStatus='pending', txnId=null}){
+async function createBooking({equipId, from, to, days, total, address, payMethod='cod', payStatus='pending', txnId=null}){
   const u = currentUser(); if(!u) throw new Error('Please login to book.');
   const all = getBookings();
   const eq = getEquipment(equipId);
@@ -263,7 +263,15 @@ function createBooking({equipId, from, to, days, total, address, payMethod='cod'
     status:'pending', createdAt:new Date().toISOString()
   };
   all.push(booking); writeJSON(LS_BOOKINGS, all);
-  try{ apiFetch('/api/bookings',{method:'POST', body:JSON.stringify({equipId,from,to,days,total,address,payMethod,payStatus,txnId})}).catch(()=>{}); }catch{}
+  try{
+    await apiFetch('/api/bookings',{
+      method:'POST',
+      body:JSON.stringify({
+        id:booking.id, equipId, equipName:booking.equipName, price:booking.price,
+        ownerEmail:booking.ownerEmail, from, to, days, total, address, payMethod, payStatus, txnId
+      })
+    });
+  }catch{}
   return booking;
 }
 async function myBookingsAsync(){

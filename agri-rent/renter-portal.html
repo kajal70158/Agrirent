@@ -340,11 +340,11 @@ let maintLogs = readJSON(LS_MAINT, []);
 let drivers = readJSON(LS_DRIVERS, []);
 if(!drivers.length){
   drivers = [
-    {id:'drv-1', name:'Gurpreet Singh', phone:'9814011223', license:'PB-10-20210045 (Tractor & Harvester)', status:'Available'},
-    {id:'drv-2', name:'Rajesh Yadav', phone:'9826099887', license:'MP-09-20190082 (Combine & Baler)', status:'Available'},
-    {id:'drv-3', name:'Suresh Patil', phone:'9822044556', license:'MH-15-20220119 (Tillage & Sprayer)', status:'Available'},
-    {id:'drv-4', name:'Manoj Kumar', phone:'9812077665', license:'HR-05-20200314 (Laser Leveler & Seeder)', status:'Available'},
-    {id:'drv-5', name:'Vikram Chauhan', phone:'9845033441', license:'DGCA-RPC-4412 (Agri Spray Drone Pilot)', status:'Available'}
+    {id:'drv-1', name:'Gurpreet Singh', phone:'9814011223', specialty:'Tractor & Harvester (PB-10-20210045)', status:'Available'},
+    {id:'drv-2', name:'Rajesh Yadav', phone:'9826099887', specialty:'Combine & Baler (MP-09-20190082)', status:'Available'},
+    {id:'drv-3', name:'Suresh Patil', phone:'9822044556', specialty:'Tillage & Sprayer (MH-15-20220119)', status:'Available'},
+    {id:'drv-4', name:'Manoj Kumar', phone:'9812077665', specialty:'Laser Leveler & Seeder (HR-05-20200314)', status:'Available'},
+    {id:'drv-5', name:'Vikram Chauhan', phone:'9845033441', specialty:'Agri Spray Drone Pilot (DGCA-RPC-4412)', status:'Available'}
   ];
   writeJSON(LS_DRIVERS, drivers);
 }
@@ -426,7 +426,7 @@ window.setBkStatus = async (id, status, payStatus, driverName)=>{
   const b = incomingBk.find(x=>x.id===id);
   if(b){ if(status) b.status = status; if(payStatus) b.payStatus = payStatus; if(driverName!==undefined) b.driverName = driverName; }
   const localAll = getBookings(); const lb = localAll.find(x=>x.id===id);
-  if(lb){ if(status) lb.status = status; if(payStatus) lb.payStatus = payStatus; writeJSON(LS_BOOKINGS, localAll); }
+  if(lb){ if(status) lb.status = status; if(payStatus) lb.payStatus = payStatus; if(driverName!==undefined) lb.driverName = driverName; writeJSON(LS_BOOKINGS, localAll); }
   paintStats(); paintRequests();
   toast(`Booking ${id} updated`);
 };
@@ -623,20 +623,19 @@ window.exportCSV = ()=>{
 };
 
 (async function init(){
-  loadLocalFleet(); paintStats(); paintFleet(); paintRequests(); paintDrivers(); paintMaint(); paintMessages();
+  loadLocalFleet(); incomingBk = await renterBookingsAsync().catch(()=>[]);
+  paintStats(); paintFleet(); paintRequests(); paintDrivers(); paintMaint();
   try{
     await refreshEquipmentFromAPI();
     loadLocalFleet();
     incomingBk = await renterBookingsAsync();
-    const [m, dr, ms] = await Promise.all([
+    const [m, dr] = await Promise.all([
       apiFetch('/api/renter/maintenance').catch(()=>({logs:maintLogs})),
-      apiFetch('/api/renter/drivers').catch(()=>({drivers})),
-      fetchMessages()
+      apiFetch('/api/renter/drivers').catch(()=>({drivers}))
     ]);
-    maintLogs = m.logs || maintLogs;
-    drivers = dr.drivers || drivers;
-    messages = ms || [];
-    paintStats(); paintFleet(); paintRequests(); paintDrivers(); paintMaint(); paintMessages();
+    if(Array.isArray(m.logs) && m.logs.length) maintLogs = m.logs;
+    if(Array.isArray(dr.drivers) && dr.drivers.length) drivers = dr.drivers;
+    paintStats(); paintFleet(); paintRequests(); paintDrivers(); paintMaint();
   }catch{}
 })();
 </script>

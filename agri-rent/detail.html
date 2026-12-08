@@ -221,15 +221,18 @@ document.getElementById('rzpBtn').onclick = async ()=>{
     rzp.open();
   }catch{ doSimulate(); }
 };
-document.getElementById('confirmBtn').onclick = ()=>{
+document.getElementById('confirmBtn').onclick = async ()=>{
   const err=document.getElementById('bkErr'); err.classList.remove('show');
   const b=bill();
   if(payMethod!=='cod' && !paidTxn){ err.textContent = payMethod==='upi' ? 'Please pay via the QR/UPI app first, then click "I\'ve paid". Or choose Pay on delivery.' : 'Please complete Razorpay payment first (or switch to Pay on delivery).'; err.classList.add('show'); return; }
+  const btn = document.getElementById('confirmBtn');
+  btn.disabled = true; btn.textContent = 'Confirming…';
   try{
-    const bk = createBooking({equipId:eq.id, from:document.getElementById('from').value, to:document.getElementById('to').value, days:b.d, total:b.total, address:document.getElementById('addr').value.trim(), payMethod, payStatus: payMethod==='cod'?'pending':'paid', txnId:paidTxn});
+    const bk = await createBooking({equipId:eq.id, from:document.getElementById('from').value, to:document.getElementById('to').value, days:b.d, total:b.total, address:document.getElementById('addr').value.trim(), payMethod, payStatus: payMethod==='cod'?'pending':'paid', txnId:paidTxn});
     closeModal(); toast('Booking '+bk.id+' confirmed! '+(paidTxn?'Paid '+money(b.total):'Pay '+money(b.total)+' on delivery'));
-    setTimeout(()=>location.href='farmer-portal.html#bookings',800);
+    setTimeout(()=>location.href='farmer-portal.html#bookings',600);
   }catch(e){ err.textContent=e.message; err.classList.add('show'); }
+  finally{ btn.disabled = false; btn.textContent = t('confirm_book'); }
 };
 </script>
 </body>
