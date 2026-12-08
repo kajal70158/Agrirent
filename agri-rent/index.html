@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgriRent — Agricultural Equipment Platform</title>
+<script>
+(function(){
+  try{
+    var s = JSON.parse(localStorage.getItem('agrirent_session_v1') || 'null');
+    if(!s || !s.email){ location.replace('signup.html'); return; }
+    var users = JSON.parse(localStorage.getItem('agrirent_users_v1') || '[]');
+    var u = users.find(function(x){ return x.email === s.email; }) || s.user || {};
+    var role = String(u.role || '').toLowerCase();
+    if(role === 'renter' || role === 'equipment owner' || role === 'owner'){
+      location.replace('renter-portal.html');
+    } else {
+      location.replace('farmer-portal.html');
+    }
+  }catch(e){
+    location.replace('signup.html');
+  }
+})();
+</script>
+</head>
+<body>
+<p style="font-family:sans-serif;padding:24px">Redirecting to AgriRent…</p>
+</body>
+</html>

@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign up — AgriRent</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar"><div class="container nav">
+  <a class="brand" href="signup.html"><span class="brand-mark">🚜</span><span><small>AgriRent</small><strong>Khet • Machine • Rent</strong></span></a>
+  <div class="nav-right" id="navRight"></div>
+</div></header>
+
+<div class="auth-wrap">
+  <div class="auth-panel"><div class="auth-card">
+    <span class="eyebrow">🌾 India's Smart Agricultural Rental Network</span>
+    <h1 style="margin:12px 0 6px;font-size:30px">Create your AgriRent account</h1>
+    <p class="hint">Select your portal role below. After signing up, you'll login to enter your dedicated workspace.</p>
+
+    <div class="alert error" id="err"></div>
+    <div class="alert success" id="ok"></div>
+
+    <div style="margin-top:14px">
+      <label class="lbl">Choose your portal</label>
+      <div class="role-grid">
+        <button type="button" class="role-opt sel" data-role="Farmer" id="roleFarmer">
+          <b>🌾 Farmer Portal</b>
+          <span>Rent machines, Mandi prices, 7-day weather & crop tools</span>
+        </button>
+        <button type="button" class="role-opt" data-role="Renter" id="roleRenter">
+          <b>🚜 Renter Portal</b>
+          <span>List fleet, manage drivers, approve bookings & payouts</span>
+        </button>
+      </div>
+    </div>
+
+    <form id="f" class="form-grid" style="margin-top:16px">
+      <div><label class="lbl">Email address</label><input id="email" type="email" class="input" placeholder="you@gmail.com" required></div>
+      <div class="two">
+        <div><label class="lbl">Password</label><input id="pass" type="password" class="input" placeholder="Min 6 characters" required minlength="6"></div>
+        <div><label class="lbl">Confirm password</label><input id="pass2" type="password" class="input" placeholder="Repeat password" required minlength="6"></div>
+      </div>
+      <div><div class="pw-meter"><i id="bar"></i></div><span class="hint" id="pwHint">Password strength</span></div>
+      <div class="two">
+        <div><label class="lbl">Full name (optional)</label><input id="name" class="input" placeholder="e.g. Ramesh Patil"></div>
+        <div><label class="lbl">Mobile / District (optional)</label><input id="phone" class="input" placeholder="10-digit mobile"></div>
+      </div>
+      <button class="btn btn-primary" id="btn" type="submit">Create Account & Continue to Login →</button>
+    </form>
+
+    <p class="hint" style="margin-top:14px;text-align:center">Already registered? <a href="login.html" style="color:var(--green-700);font-weight:800">Login to your portal →</a></p>
+  </div></div>
+
+  <div class="auth-side">
+    <div>
+      <span class="eyebrow" style="background:rgba(255,255,255,.14);color:#fefae0;border-color:rgba(255,255,255,.22)">✨ Complete AgriTech Platform</span>
+      <h2>Modernize every acre.<br>Monetize every machine.</h2>
+      <p style="opacity:.88;line-height:1.65;max-width:460px">Built for Indian agriculture — instant equipment booking with UPI & Razorpay, live Mandi prices, 7-day spray weather advisory, fleet analytics, and operator dispatch.</p>
+    </div>
+    <div class="auth-glass-grid">
+      <div class="glass"><span><b>12,400+</b><br><small style="opacity:.8">Active Farmers</small></span><span style="font-size:24px">🌾</span></div>
+      <div class="glass"><span><b>850+</b><br><small style="opacity:.8">Verified Machines</small></span><span style="font-size:24px">🚜</span></div>
+      <div class="glass"><span><b>0% Fee</b><br><small style="opacity:.8">Owner Payouts</small></span><span style="font-size:24px">💰</span></div>
+      <div class="glass"><span><b>3 Langs</b><br><small style="opacity:.8">EN • हिंदी • मराठी</small></span><span style="font-size:24px">🌐</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- Google Account Chooser Modal -->
+<div class="modal-back" id="gModal">
+  <div class="modal" style="max-width:460px">
+    <div class="modal-head"><b>Sign up with Google</b><button class="btn btn-sm" style="background:#ffffff22;color:#fff" onclick="closeGoogleModal()">✕</button></div>
+    <div class="modal-body">
+      <div class="alert error" id="gErr"></div>
+      <p class="hint" style="margin:0">Registering for: <b id="gRoleLabel">🌾 Farmer Portal</b></p>
+      <div class="form-grid">
+        <button type="button" class="g-acc" onclick="pickQuickGoogle('Ramesh Farmer','ramesh.farmer@gmail.com')">
+          <span class="g-avatar">R</span>
+          <span><b>Ramesh Farmer</b><br><span class="hint">ramesh.farmer@gmail.com</span></span>
+        </button>
+        <button type="button" class="g-acc" onclick="pickQuickGoogle('Suresh Rentals','suresh.rentals@gmail.com')">
+          <span class="g-avatar" style="background:#5a3b18">S</span>
+          <span><b>Suresh Rentals</b><br><span class="hint">suresh.rentals@gmail.com</span></span>
+        </button>
+      </div>
+      <div class="divider">or enter your Google account</div>
+      <form id="gForm" class="form-grid">
+        <div><label class="lbl">Google Email</label><input id="gEmail" type="email" class="input" placeholder="yourname@gmail.com" required></div>
+        <div><label class="lbl">Full Name</label><input id="gName" class="input" placeholder="Your full name"></div>
+        <button class="btn btn-primary" type="submit">Continue with Google →</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/store.js"></script>
+<script>
+renderNavbar();
+const activeU = currentUser();
+if(activeU) location.replace(portalUrl(activeU));
+
+let selectedRole = 'Farmer';
+const roleFarmer = document.getElementById('roleFarmer');
+const roleRenter = document.getElementById('roleRenter');
+function selectRole(r){
+  selectedRole = r;
+  roleFarmer.classList.toggle('sel', r==='Farmer');
+  roleRenter.classList.toggle('sel', r==='Renter');
+  document.getElementById('gRoleLabel').textContent = r==='Renter' ? '🚜 Renter Portal (Owner)' : '🌾 Farmer Portal';
+}
+roleFarmer.onclick = ()=>selectRole('Farmer');
+roleRenter.onclick = ()=>selectRole('Renter');
+
+const err=document.getElementById('err'), pass=document.getElementById('pass'), bar=document.getElementById('bar'), hint=document.getElementById('pwHint');
+pass.addEventListener('input',()=>{
+  const v=pass.value; let s=0;
+  if(v.length>=6)s+=25; if(v.length>=10)s+=25; if(/[A-Z]/.test(v)&&/[a-z]/.test(v))s+=25; if(/\d/.test(v)&&/[^A-Za-z0-9]/.test(v))s+=25;
+  bar.style.width=s+'%'; hint.textContent = s<50?'Weak password':s<75?'Good password':'Strong password 💪';
+});
+
+document.getElementById('f').onsubmit = async e=>{
+  e.preventDefault(); err.classList.remove('show');
+  const p1=pass.value, p2=document.getElementById('pass2').value;
+  if(p1!==p2){ err.textContent='Passwords do not match.'; err.classList.add('show'); return; }
+  const emailVal = document.getElementById('email').value.trim();
+  const b=document.getElementById('btn'); b.textContent='Creating account…'; b.disabled=true;
+  try{
+    await signup({ name:document.getElementById('name').value, email:emailVal, phone:document.getElementById('phone').value, role:selectedRole, password:p1 });
+    toast('Account created! Redirecting to login…');
+    location.href = 'login.html?registered=1&role=' + encodeURIComponent(selectedRole) + '&email=' + encodeURIComponent(emailVal);
+  }catch(ex){ err.textContent=ex.message; err.classList.add('show'); }
+  finally{ b.textContent='Create Account & Continue to Login →'; b.disabled=false; }
+};
+
+const gModal = document.getElementById('gModal');
+function closeGoogleModal(){ gModal.classList.remove('open'); }
+window.closeGoogleModal = closeGoogleModal;
+document.getElementById('googleBtn').onclick = ()=>{ document.getElementById('gErr').classList.remove('show'); gModal.classList.add('open'); };
+gModal.addEventListener('click', e=>{ if(e.target===gModal) closeGoogleModal(); });
+
+async function completeGoogleSignup(name, email){
+  const gErr = document.getElementById('gErr'); gErr.classList.remove('show');
+  try{
+    await googleSignup({name, email, role: selectedRole});
+    closeGoogleModal();
+    toast('Google account registered! Please login.');
+    location.href = 'login.html?registered=1&google=1&role=' + encodeURIComponent(selectedRole) + '&email=' + encodeURIComponent(email);
+  }catch(ex){ gErr.textContent = ex.message; gErr.classList.add('show'); }
+}
+window.pickQuickGoogle = (name, email)=>completeGoogleSignup(name, email);
+document.getElementById('gForm').onsubmit = e=>{ e.preventDefault(); completeGoogleSignup(document.getElementById('gName').value, document.getElementById('gEmail').value); };
+</script>
+</body>
+</html>

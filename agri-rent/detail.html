@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Equipment Details — AgriRent</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<style>
+.pay-opt{display:flex;gap:12px;align-items:flex-start;border:1.5px solid var(--line);border-radius:14px;padding:13px;cursor:pointer}
+.pay-opt.sel{border-color:var(--green-600);background:#f0faf3;box-shadow:0 0 0 3px rgba(82,183,136,.18)}
+.pay-opt input{margin-top:4px}
+.steps{display:flex;gap:8px;margin-bottom:6px}
+.steps span{flex:1;text-align:center;font-size:12.5px;font-weight:800;padding:8px;border-radius:999px;background:#eef4ef;color:#5b6f62}
+.steps span.on{background:var(--green-800);color:#fff}
+#qrBox img{width:180px;height:180px;border-radius:12px;border:1px solid var(--line)}
+</style>
+</head>
+<body>
+<header class="topbar"><div class="container nav">
+  <a class="brand" href="index.html"><span class="brand-mark">🚜</span><span><small>AgriRent</small><strong>Khet • Machine • Rent</strong></span></a>
+  <nav class="nav-links"><a data-nav="home" href="index.html" data-i18n="nav_home">Home</a><a data-nav="browse" href="browse.html" data-i18n="nav_browse">Browse Equipment</a><a data-nav="dash" href="dashboard.html" data-i18n="nav_dash">Dashboard</a><a data-nav="list" href="list-equipment.html" data-i18n="nav_list">List Equipment</a></nav>
+  <div class="nav-right" id="navRight"></div>
+</div></header>
+<main class="container section" id="wrap"></main>
+
+<div class="modal-back" id="modal"><div class="modal" style="max-width:600px">
+  <div class="modal-head"><b data-i18n="book_title">Confirm your booking</b><button class="btn btn-sm" style="background:#ffffff22;color:#fff" onclick="closeModal()">✕</button></div>
+  <div class="modal-body">
+    <div class="steps"><span id="s1" class="on">1 • Details</span><span id="s2" data-i18n="pay_step">Payment</span></div>
+    <div class="alert error" id="bkErr"></div>
+    <!-- STEP 1 -->
+    <div id="step1" class="form-grid">
+      <div class="two">
+        <div><label class="lbl">Start date</label><input id="from" type="date" class="input"></div>
+        <div><label class="lbl">End date</label><input id="to" type="date" class="input"></div>
+      </div>
+      <div><label class="lbl">Delivery address / village</label><input id="addr" class="input" placeholder="Village, Taluka, District"></div>
+      <div class="glass" style="background:#f0faf3;border-color:var(--line);color:var(--ink)"><span id="summary">Select dates to see total</span><b id="total"></b></div>
+      <button class="btn btn-primary" id="toPay">Continue to payment →</button>
+    </div>
+    <!-- STEP 2 -->
+    <div id="step2" class="form-grid" style="display:none">
+      <div class="glass" style="background:#f0faf3;border-color:var(--line);color:var(--ink);font-size:14px"><span id="paySummary"></span><b id="payTotal"></b></div>
+      <label class="pay-opt sel" id="opt-upi"><input type="radio" name="pay" value="upi" checked><span><b data-i18n="pay_upi">UPI</b> — GPay / PhonePe / Paytm<br><span class="hint">Pay instantly via UPI ID or QR. Recommended.</span></span></label>
+      <label class="pay-opt" id="opt-rzp"><input type="radio" name="pay" value="razorpay"><span><b data-i18n="pay_rzp">Razorpay (Card/UPI/Netbanking)</b><br><span class="hint">Secure checkout — cards, netbanking, wallets.</span></span></label>
+      <label class="pay-opt" id="opt-cod"><input type="radio" name="pay" value="cod"><span><b data-i18n="pay_cod">Pay on delivery</b><br><span class="hint">Cash / UPI when machine arrives.</span></span></label>
+      <div id="upiBox" class="form-grid">
+        <div><label class="lbl">Your UPI ID (optional for QR)</label><input id="upiId" class="input" placeholder="name@okhdfcbank"></div>
+        <div id="qrBox" style="display:flex;gap:14px;align-items:center"></div>
+        <button class="btn btn-ghost" type="button" id="upiSim">✓ I've paid via UPI app</button>
+      </div>
+      <div id="rzpBox" style="display:none" class="form-grid">
+        <button class="btn btn-dark" type="button" id="rzpBtn">Pay securely with Razorpay →</button>
+        <span class="hint" id="rzpHint">Test key by default — opens Razorpay checkout; without a real key it runs in simulation.</span>
+      </div>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-ghost" id="backBtn" data-i18n="back">← Back</button>
+        <button class="btn btn-primary" id="confirmBtn" style="flex:1" data-i18n="confirm_book">Confirm booking →</button>
+      </div>
+      <span class="hint">Free cancellation up to 24 hrs before start. GST invoice included.</span>
+    </div>
+  </div>
+</div></div>
+
+<div class="modal-back" id="msgModal"><div class="modal" style="max-width:440px">
+  <div class="modal-head"><b>Message Equipment Owner</b><button class="btn btn-sm" style="background:#ffffff22;color:#fff" onclick="document.getElementById('msgModal').classList.remove('open')">✕</button></div>
+  <div class="modal-body">
+    <form id="msgForm" class="form-grid">
+      <div><label class="lbl">Your Message</label><textarea id="msgTxt" class="input" rows="3" required>Namaste ji, is this machine available on my dates?</textarea></div>
+      <button class="btn btn-primary" type="submit">Send Message →</button>
+    </form>
+  </div>
+</div></div>
+
+<script src="js/config.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/store.js"></script>
+<script>
+requireAuth();
+renderNavbar('browse');
+let eq = getEquipment(new URLSearchParams(location.search).get('id'));
+let reviews = [];
+(async()=>{
+  await refreshEquipmentFromAPI();
+  const fresh = getEquipment(new URLSearchParams(location.search).get('id'));
+  if(fresh) eq = fresh;
+  try{ const rd = await apiFetch('/api/reviews?equipId='+encodeURIComponent(eq?.id||'')); reviews = rd.reviews || []; }catch{}
+  paint();
+})();
+const wrap = document.getElementById('wrap');
+function paint(){
+  if(!eq){ wrap.innerHTML = `<div class="empty">Equipment not found. <a href="browse.html">← Back to browse</a></div>`; return; }
+  document.title = eq.name + ' — AgriRent';
+  wrap.innerHTML = `
+  <a href="browse.html" class="hint">← Back to browse</a>
+  <div class="detail" style="margin-top:12px">
+    <div>
+      <div class="detail-img"><img src="${eq.img||FALLBACK_IMG}" alt="${eq.name}" onerror="imgFallback(this)"></div>
+      <div class="panel-box" style="margin-top:18px">
+        <h3>⭐ Farmer Reviews (${reviews.length})</h3>
+        <div class="form-grid" style="margin-top:10px">
+          ${reviews.length ? reviews.map(r=>`<div style="padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--bg)">
+            <div style="display:flex;justify-content:space-between"><b>${r.user_name||'Farmer'}</b><span>${'★'.repeat(r.rating||5)}</span></div>
+            <div class="hint" style="margin-top:4px">${r.comment||'Great machine and timely delivery!'}</div>
+          </div>`).join('') : '<div class="hint">No reviews yet. Book this machine and leave the first review!</div>'}
+        </div>
+      </div>
+    </div>
+    <div>
+      <span class="eyebrow">${eq.category} • ★ ${eq.rating} (${eq.trips} rentals) • ${eq.status||'Available'}</span>
+      <h1 style="font-size:34px;margin:12px 0 6px">${eq.name}</h1>
+      <p class="hint" style="font-size:15px">📍 ${eq.location}${eq.operatorIncluded?' • 👨‍🌾 Operator Included':''}</p>
+      <p style="line-height:1.65">${eq.desc||eq.description||''}</p>
+      <div class="spec">${Object.entries(eq.specs||{}).map(([k,v])=>`<div><b>${k}</b><br>${v}</div>`).join('')}</div>
+      <div class="card" style="margin-top:14px;padding:18px;gap:10px">
+        <div class="price"><b style="font-size:30px">${money(eq.price)}</b> <small>/ day + GST</small></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn btn-primary" onclick="openModal()">Book this machine →</button>
+          <button class="btn btn-ghost" onclick="openMsgModal()">💬 Message Owner</button>
+        </div>
+        <span class="hint">✅ Verified owner • 🛡️ Damage cover included • 🚚 Delivery available • 💳 UPI / Razorpay accepted</span>
+      </div>
+    </div>
+  </div>`;
+}
+paint();
+
+function openMsgModal(){ document.getElementById('msgModal').classList.add('open'); }
+window.openMsgModal = openMsgModal;
+document.getElementById('msgForm').onsubmit = e=>{
+  e.preventDefault();
+  sendMessage({toEmail:eq.ownerEmail||'renter@agrirent.com', equipId:eq.id, equipName:eq.name, body:document.getElementById('msgTxt').value})
+    .then(()=>{ document.getElementById('msgModal').classList.remove('open'); toast('Message sent to owner 💬'); })
+    .catch(err=>toast(err.message));
+};
+
+const modal = document.getElementById('modal');
+let payMethod='upi', paidTxn=null, rzpOrder=null;
+function openModal(){
+  const u = currentUser();
+  if(!u){ toast('Please login to book'); location.href='login.html?next='+encodeURIComponent(location.href); return; }
+  const iso = d=>d.toISOString().slice(0,10);
+  document.getElementById('from').value = iso(new Date());
+  document.getElementById('to').value = iso(new Date(Date.now()+864e5));
+  showStep(1); updateSummary();
+  modal.classList.add('open');
+}
+function closeModal(){ modal.classList.remove('open'); }
+window.openModal=openModal; window.closeModal=closeModal;
+modal.addEventListener('click',e=>{ if(e.target===modal) closeModal(); });
+function days(){ const f=new Date(document.getElementById('from').value), tt=new Date(document.getElementById('to').value);
+  if(isNaN(f)||isNaN(tt)) return 0; return Math.max(0, Math.round((tt-f)/864e5)+1); }
+function bill(){ const d=days(); const sub=d*eq.price; const gst=Math.round(sub*0.05); const del=sub>5000?0:199; return {d,sub,gst,del,total:sub+gst+del}; }
+function updateSummary(){
+  const b=bill();
+  document.getElementById('summary').innerHTML = b.d? `${eq.name} × ${b.d} day(s)<br><span class="hint">Subtotal ${money(b.sub)} + GST ${money(b.gst)}${b.del?` + delivery ${money(b.del)}`:''}</span>` : 'Select dates to see total';
+  document.getElementById('total').textContent = b.d? money(b.total) : '';
+  document.getElementById('paySummary').innerHTML = b.d? `${b.d} day(s) • incl. GST` : '';
+  document.getElementById('payTotal').textContent = b.d? money(b.total) : '';
+  renderQR();
+}
+function showStep(n){
+  document.getElementById('step1').style.display = n===1?'grid':'none';
+  document.getElementById('step2').style.display = n===2?'grid':'none';
+  document.getElementById('s1').classList.toggle('on', n===1);
+  document.getElementById('s2').classList.toggle('on', n===2);
+  if(n===2) updateSummary();
+}
+document.getElementById('from').addEventListener('change',updateSummary);
+document.getElementById('to').addEventListener('change',updateSummary);
+document.getElementById('toPay').onclick = ()=>{
+  const err=document.getElementById('bkErr'); err.classList.remove('show');
+  if(!days()){ err.textContent='Please select valid dates.'; err.classList.add('show'); return; }
+  if(!document.getElementById('addr').value.trim()){ err.textContent='Please enter delivery address.'; err.classList.add('show'); return; }
+  showStep(2);
+};
+document.getElementById('backBtn').onclick = ()=>showStep(1);
+document.querySelectorAll('input[name=pay]').forEach(r=>r.addEventListener('change',()=>{
+  payMethod = document.querySelector('input[name=pay]:checked').value;
+  ['upi','rzp','cod'].forEach(m=>document.getElementById('opt-'+m).classList.toggle('sel', m===payMethod || (payMethod==='razorpay'&&m==='rzp')));
+  document.getElementById('upiBox').style.display = payMethod==='upi'?'grid':'none';
+  document.getElementById('rzpBox').style.display = payMethod==='razorpay'?'grid':'none';
+  document.getElementById('confirmBtn').textContent = payMethod==='cod' ? t('confirm_book') : t('confirm_pay');
+  renderQR();
+}));
+
+async function renderQR(){
+  if(payMethod!=='upi') return;
+  const b=bill(); const box=document.getElementById('qrBox');
+  let upiIntent = `upi://pay?pa=agrirent@upi&pn=AgriRent&am=${b.total}&cu=INR&tn=${eq.id}`;
+  try{
+    const o = await apiFetch('/api/payments/order',{method:'POST',body:JSON.stringify({amount:b.total})});
+    rzpOrder=o; if(o.upiIntent) upiIntent=o.upiIntent;
+  }catch{}
+  const qr=`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(upiIntent)}`;
+  box.innerHTML=`<img src="${qr}" alt="UPI QR"><div><b>Scan with GPay / PhonePe / Paytm</b><br><span class="hint">${money(b.total)} → AgriRent • ${eq.id}</span><br><a class="hint" href="${upiIntent}">Open UPI app ↗</a></div>`;
+}
+document.getElementById('upiSim').onclick = ()=>{
+  paidTxn='UPI'+Date.now().toString(36).toUpperCase();
+  toast('UPI payment marked: '+paidTxn); document.getElementById('upiSim').textContent='✓ Payment recorded: '+paidTxn;
+};
+document.getElementById('rzpBtn').onclick = async ()=>{
+  const b=bill(); const err=document.getElementById('bkErr'); err.classList.remove('show');
+  let order=rzpOrder;
+  try{ order = await apiFetch('/api/payments/order',{method:'POST',body:JSON.stringify({amount:b.total})}); rzpOrder=order; }
+  catch{ order={orderId:'order_mock_'+Date.now(), amount:b.total, keyId:window.AGRI_CONFIG.RAZORPAY_KEY_ID, mode:'mock'}; }
+  const doSimulate = ()=>{ paidTxn='rzp_mock_'+Date.now().toString(36); toast('Razorpay (simulation) paid: '+paidTxn); };
+  if(typeof Razorpay==='undefined'){ doSimulate(); return; }
+  try{
+    const rzp = new Razorpay({
+      key: order.keyId || window.AGRI_CONFIG.RAZORPAY_KEY_ID,
+      amount: b.total*100, currency:'INR', name:'AgriRent', description:eq.name, order_id: order.orderId?.startsWith('order_')&&order.mode!=='mock'?order.orderId:undefined,
+      theme:{color:'#1b4332'},
+      handler: async function(resp){ paidTxn = resp.razorpay_payment_id || ('pay_'+Date.now().toString(36));
+        try{ await apiFetch('/api/payments/verify',{method:'POST',body:JSON.stringify({orderId:order.orderId,paymentId:paidTxn,method:'razorpay'})}); }catch{}
+        toast('Payment successful: '+paidTxn); },
+      modal:{ondismiss:()=>toast('Razorpay closed — you can still pay on delivery')}
+    });
+    rzp.on('payment.failed', ()=>{ err.textContent='Razorpay payment failed. Try UPI or pay on delivery.'; err.classList.add('show'); });
+    rzp.open();
+  }catch{ doSimulate(); }
+};
+document.getElementById('confirmBtn').onclick = ()=>{
+  const err=document.getElementById('bkErr'); err.classList.remove('show');
+  const b=bill();
+  if(payMethod!=='cod' && !paidTxn){ err.textContent = payMethod==='upi' ? 'Please pay via the QR/UPI app first, then click "I\'ve paid". Or choose Pay on delivery.' : 'Please complete Razorpay payment first (or switch to Pay on delivery).'; err.classList.add('show'); return; }
+  try{
+    const bk = createBooking({equipId:eq.id, from:document.getElementById('from').value, to:document.getElementById('to').value, days:b.d, total:b.total, address:document.getElementById('addr').value.trim(), payMethod, payStatus: payMethod==='cod'?'pending':'paid', txnId:paidTxn});
+    closeModal(); toast('Booking '+bk.id+' confirmed! '+(paidTxn?'Paid '+money(b.total):'Pay '+money(b.total)+' on delivery'));
+    setTimeout(()=>location.href='farmer-portal.html#bookings',800);
+  }catch(e){ err.textContent=e.message; err.classList.add('show'); }
+};
+</script>
+</body>
+</html>

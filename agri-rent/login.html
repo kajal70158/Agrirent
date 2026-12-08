@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Login — AgriRent</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar"><div class="container nav">
+  <a class="brand" href="signup.html"><span class="brand-mark">🚜</span><span><small>AgriRent</small><strong>Khet • Machine • Rent</strong></span></a>
+  <div class="nav-right" id="navRight"></div>
+</div></header>
+
+<div class="auth-wrap">
+  <div class="auth-panel"><div class="auth-card">
+    <span class="eyebrow">🔐 Portal Login</span>
+    <h1 style="margin:12px 0 6px;font-size:30px">Welcome back to AgriRent</h1>
+    <p class="hint">Sign in to launch your <b>Farmer Portal</b> or <b>Renter Portal</b> automatically.</p>
+
+    <div class="alert error" id="err"></div>
+    <div class="alert success" id="ok"></div>
+
+    <div style="margin-top:14px">
+    <form id="f" class="form-grid">
+      <div><label class="lbl">Email address</label><input id="email" type="email" class="input" placeholder="you@gmail.com" required></div>
+      <div><label class="lbl">Password</label><input id="pass" type="password" class="input" placeholder="••••••••" required minlength="6"></div>
+      <button class="btn btn-primary" type="submit" id="btn">Login & Open My Portal →</button>
+    </form>
+
+    <p class="hint" style="margin-top:14px;text-align:center">Don't have an account? <a href="signup.html" style="color:var(--green-700);font-weight:800">Sign up here →</a></p>
+  </div></div>
+
+  <div class="auth-side">
+    <div>
+      <span class="eyebrow" style="background:rgba(255,255,255,.14);color:#fefae0;border-color:rgba(255,255,255,.22)">🌱 Role-Based Dashboards</span>
+      <h2>Every tool.<br>One login.</h2>
+      <p style="opacity:.88;line-height:1.65;max-width:460px">Farmers get smart machinery booking, Mandi rate trends, weather spray planning, and direct owner chat. Renters get live booking requests, revenue analytics, driver dispatch, and maintenance tracking.</p>
+    </div>
+    <div class="auth-glass-grid">
+      <div class="glass"><span><b>Farmer Portal</b><br><small style="opacity:.8">Mandi • Weather • Rent</small></span><span style="font-size:24px">🌾</span></div>
+      <div class="glass"><span><b>Renter Portal</b><br><small style="opacity:.8">Fleet • Drivers • Payouts</small></span><span style="font-size:24px">🚜</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- Google Login Picker Modal -->
+<div class="modal-back" id="gModal">
+  <div class="modal" style="max-width:460px">
+    <div class="modal-head"><b>Login with Google</b><button class="btn btn-sm" style="background:#ffffff22;color:#fff" onclick="closeGoogleModal()">✕</button></div>
+    <div class="modal-body">
+      <div class="alert error" id="gErr"></div>
+      <div id="gRegisteredList" class="form-grid"></div>
+      <form id="gForm" class="form-grid">
+        <div><label class="lbl">Google Email</label><input id="gEmail" type="email" class="input" placeholder="yourname@gmail.com" required></div>
+        <button class="btn btn-primary" type="submit">Continue with Google →</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/store.js"></script>
+<script>
+renderNavbar();
+const activeU = currentUser();
+if(activeU) location.replace(portalUrl(activeU));
+
+const qs = new URLSearchParams(location.search);
+const next = qs.get('next');
+const err = document.getElementById('err'), ok = document.getElementById('ok');
+
+if(qs.get('email')) document.getElementById('email').value = qs.get('email');
+if(qs.get('registered')){
+  const rLabel = qs.get('role') ? ` (${qs.get('role')})` : '';
+  ok.textContent = qs.get('google')
+    ? `Google account registered${rLabel}! Click "Login with Google" below to open your portal.`
+    : `Account created${rLabel}! Please enter your password to login and open your portal.`;
+  ok.classList.add('show');
+}
+
+function fail(m){ err.textContent=m; err.classList.add('show'); }
+
+document.getElementById('f').onsubmit = async e=>{
+  e.preventDefault(); err.classList.remove('show');
+  const b=document.getElementById('btn'); b.textContent='Logging in…'; b.disabled=true;
+  try{
+    const u = await login(document.getElementById('email').value, document.getElementById('pass').value);
+    toast('Welcome back, ' + (u.name || 'User') + '!');
+    location.href = next || portalUrl(u);
+  }catch(ex){ fail(ex.message); }
+  finally{ b.textContent='Login & Open My Portal →'; b.disabled=false; }
+};
+
+const gModal = document.getElementById('gModal');
+function closeGoogleModal(){ gModal.classList.remove('open'); }
+window.closeGoogleModal = closeGoogleModal;
+
+document.getElementById('googleLoginBtn').onclick = ()=>{
+  document.getElementById('gErr').classList.remove('show');
+  const gEmailInput = document.getElementById('gEmail');
+  if(qs.get('email')) gEmailInput.value = qs.get('email');
+  const googleUsers = getUsers().filter(u=>u.authProvider==='google');
+  const box = document.getElementById('gRegisteredList');
+  box.innerHTML = googleUsers.length
+    ? `<div class="hint">Your registered Google accounts:</div>` + googleUsers.map(u=>`
+      <button type="button" class="g-acc" onclick="doGoogleLogin('${u.email}')">
+        <span class="g-avatar">${(u.name||'G')[0].toUpperCase()}</span>
+        <span><b>${u.name}</b> (${normalizeRole(u.role)})<br><span class="hint">${u.email}</span></span>
+      </button>`).join('')
+    : `<p class="hint" style="margin:0">Enter the Google email you signed up with (or <a href="signup.html" style="color:var(--green-700);font-weight:700">sign up with Google</a> first).</p>`;
+  gModal.classList.add('open');
+};
+gModal.addEventListener('click', e=>{ if(e.target===gModal) closeGoogleModal(); });
+
+async function doGoogleLogin(email){
+  const gErr = document.getElementById('gErr'); gErr.classList.remove('show');
+  try{
+    const u = await googleLogin({email});
+    closeGoogleModal();
+    toast('Logged in with Google!');
+    location.href = next || portalUrl(u);
+  }catch(ex){ gErr.textContent = ex.message; gErr.classList.add('show'); }
+}
+window.doGoogleLogin = doGoogleLogin;
+document.getElementById('gForm').onsubmit = e=>{ e.preventDefault(); doGoogleLogin(document.getElementById('gEmail').value); };
+</script>
+</body>
+</html>

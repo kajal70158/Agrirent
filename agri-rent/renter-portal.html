@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Renter Portal — AgriRent</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="app-shell">
+  <!-- LEFT SIDEBAR (RENTER THEME) -->
+  <aside class="sidebar renter-theme" id="sidebar">
+    <a class="brand" href="renter-portal.html"><span class="brand-mark">🚜</span><span><small>AgriRent</small><strong>Renter Portal</strong></span></a>
+
+    <div class="side-group">
+      <div class="side-label">Operations</div>
+      <button class="side-link active" data-tab="overview" onclick="switchTab('overview')">📊 Business Overview</button>
+      <button class="side-link" data-tab="requests" onclick="switchTab('requests')">📥 Booking Requests <span class="badge-cnt" id="cntReq">0</span></button>
+      <button class="side-link" data-tab="fleet" onclick="switchTab('fleet')">🚜 My Equipment Fleet <span class="badge-cnt" id="cntFleet">0</span></button>
+      <button class="side-link" data-tab="drivers" onclick="switchTab('drivers')">👨‍🌾 Operators & Dispatch</button>
+    </div>
+
+    <div class="side-group">
+      <div class="side-label">Finance & Care</div>
+      <button class="side-link" data-tab="earnings" onclick="switchTab('earnings')">💰 Earnings & Payouts</button>
+      <button class="side-link" data-tab="maintenance" onclick="switchTab('maintenance')">🛠️ Maintenance Log</button>
+    </div>
+
+    <div class="side-group">
+      <div class="side-label">Quick Links</div>
+      <a class="side-link" href="list-equipment.html">➕ Dedicated Listing Form</a>
+    </div>
+
+    <div class="side-footer">
+      <div style="display:flex;align-items:center;gap:10px">
+        <span class="avatar" id="sideAv">R</span>
+        <div style="min-width:0"><b id="sideName" style="display:block;font-size:13.5px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Owner</b><span style="font-size:11.5px;opacity:.75" id="sideLoc">India</span></div>
+      </div>
+      <button class="btn btn-dark btn-sm" style="width:100%;border:1px solid rgba(255,255,255,.15)" onclick="logout()">Logout</button>
+    </div>
+  </aside>
+
+  <!-- MAIN AREA -->
+  <div class="app-main">
+    <header class="app-topbar">
+      <div style="display:flex;align-items:center;gap:12px">
+        <button class="mob-menu-btn" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+        <div>
+          <b id="pageHeading" style="font-size:16px">Business Overview</b>
+          <div class="hint" id="topSub">Equipment Owner Workspace</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <div id="langMount"></div>
+        <div id="notifMount"></div>
+        <button class="btn btn-wheat btn-sm" onclick="openAddModal()">+ Add Machine</button>
+      </div>
+    </header>
+
+    <div class="app-content">
+      <!-- PANEL 1: BUSINESS OVERVIEW -->
+      <section class="tab-panel active" id="panel-overview">
+        <div class="portal-banner renter">
+          <div>
+            <span class="eyebrow" style="background:rgba(255,255,255,.14);color:#fefae0;border-color:rgba(255,255,255,.2)">🚜 Equipment Owner Hub • 0% Commission</span>
+            <h1 id="hello">Namaste, Owner 🙏</h1>
+            <p id="sub">Monitor revenue charts, approve incoming farmer bookings, assign operators & maximize fleet utilization.</p>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button class="btn btn-wheat" onclick="openAddModal()">+ Add New Machine</button>
+            <button class="btn btn-ghost" onclick="exportCSV()">⬇ Export Ledger CSV</button>
+          </div>
+        </div>
+
+        <div class="stats" id="stats"></div>
+
+        <div class="widget-grid">
+          <div class="panel-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+              <h3>📈 Revenue by Machine</h3>
+              <span class="pill confirmed">0% Platform Fee</span>
+            </div>
+            <div class="chart-box" id="revChart"></div>
+          </div>
+          <div class="panel-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+              <h3>⚡ Fleet Utilization & Status</h3>
+              <button class="btn btn-ghost btn-sm" onclick="switchTab('fleet')">Manage Fleet →</button>
+            </div>
+            <div id="fleetUtilBox" class="form-grid" style="gap:10px;margin-top:10px"></div>
+          </div>
+        </div>
+
+        <div class="panel-box" style="margin-top:18px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+            <h3>📥 Latest Farmer Requests</h3>
+            <button class="btn btn-ghost btn-sm" onclick="switchTab('requests')">View All →</button>
+          </div>
+          <div id="recentReqBox" class="form-grid"></div>
+        </div>
+      </section>
+
+      <!-- PANEL 2: BOOKING REQUESTS -->
+      <section class="tab-panel" id="panel-requests">
+        <div class="section-head">
+          <div><h2>Incoming Farmer Bookings</h2><p>Approve requests, assign a driver, dispatch machine & collect payments.</p></div>
+          <div style="display:flex;gap:10px">
+            <select id="reqFilter" class="input" style="max-width:180px" onchange="paintRequests()">
+              <option value="">All statuses</option>
+              <option value="pending">Pending</option>
+              <option value="confirmed">Confirmed</option>
+              <option value="active">Active / Dispatched</option>
+              <option value="completed">Completed</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+            <button class="btn btn-ghost btn-sm" onclick="exportCSV()">⬇ Export CSV</button>
+          </div>
+        </div>
+        <div style="overflow:auto">
+          <table class="table" id="reqTbl">
+            <thead><tr><th>Booking & Farmer</th><th>Machine & Driver</th><th>Dates</th><th>Amount & Payment</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="empty" id="reqEmpty" style="display:none;margin-top:14px">No booking requests yet for your fleet.</div>
+      </section>
+
+      <!-- PANEL 3: MY EQUIPMENT FLEET -->
+      <section class="tab-panel" id="panel-fleet">
+        <div class="section-head">
+          <div><h2>My Equipment Fleet</h2><p>Edit pricing, toggle Available / Maintenance status, or list new equipment.</p></div>
+          <button class="btn btn-primary btn-sm" onclick="openAddModal()">+ Add Machine</button>
+        </div>
+        <div class="grid" id="fleetGrid"></div>
+        <div class="empty" id="fleetEmpty" style="display:none">You haven't listed any machines yet. Click "+ Add Machine" to publish your first listing!</div>
+      </section>
+
+      <!-- PANEL 4: DRIVERS & DISPATCH -->
+      <section class="tab-panel" id="panel-drivers">
+        <div class="widget-grid">
+          <div class="panel-box">
+            <h3>👨‍🌾 Add Machine Operator / Driver</h3>
+            <p class="hint" style="margin:0 0 12px">Add trained tractor drivers or drone pilots to assign to farmer bookings.</p>
+            <form id="drvForm" class="form-grid">
+              <div><label class="lbl">Operator Name</label><input id="dName" class="input" required placeholder="e.g. Sukhwinder Singh"></div>
+              <div class="two">
+                <div><label class="lbl">Mobile Number</label><input id="dPhone" class="input" required placeholder="10-digit mobile"></div>
+                <div><label class="lbl">Specialty</label><input id="dSpec" class="input" placeholder="e.g. Combine & Tractor"></div>
+              </div>
+              <button class="btn btn-primary" type="submit">Add Operator →</button>
+            </form>
+          </div>
+          <div class="panel-box">
+            <h3>📋 Registered Fleet Operators</h3>
+            <div id="drvList" class="form-grid" style="margin-top:12px"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL 5: EARNINGS & PAYOUTS -->
+      <section class="tab-panel" id="panel-earnings">
+        <div class="widget-grid">
+          <div class="panel-box">
+            <h3>💰 Revenue Breakdown</h3>
+            <div id="earnBreakdown" class="spec" style="margin-top:12px"></div>
+            <div class="alert success show" style="margin-top:14px">🎉 <b>0% Commission Launch Offer:</b> 100% of every booking goes directly to you!</div>
+          </div>
+          <div class="panel-box">
+            <h3>🏦 Payout & Hub Settings</h3>
+            <form id="payoutForm" class="form-grid" style="margin-top:10px">
+              <div><label class="lbl">Business / Owner Name</label><input id="oName" class="input" required></div>
+              <div class="two">
+                <div><label class="lbl">UPI ID for Settlements</label><input id="oUpi" class="input" placeholder="name@okicici"></div>
+                <div><label class="lbl">Phone</label><input id="oPhone" class="input" placeholder="10-digit mobile"></div>
+              </div>
+              <div><label class="lbl">Equipment Dispatch Hub</label><input id="oLoc" class="input" placeholder="City / District, State"></div>
+              <button class="btn btn-primary" type="submit">Save Payout Settings</button>
+            </form>
+          </div>
+        </div>
+        <div class="panel-box" style="margin-top:18px">
+          <h3>📅 Seasonal Demand Calendar</h3>
+          <div class="grid grid-4" style="margin-top:12px">
+            <div style="padding:14px;border:1px solid var(--line);border-radius:14px;background:#fbfdfb"><b>Oct – Dec (Rabi Sowing)</b><p class="hint">Peak demand for Tractors, Rotavators & Seed Drills (+30% bookings).</p></div>
+            <div style="padding:14px;border:1px solid var(--line);border-radius:14px;background:#fbfdfb"><b>Jan – Feb (Crop Care)</b><p class="hint">High demand for Boom Sprayers, Spray Drones & Irrigation Pumps.</p></div>
+            <div style="padding:14px;border:1px solid var(--line);border-radius:14px;background:#fbfdfb"><b>Mar – May (Rabi Harvest)</b><p class="hint">Maximum utilization for Combine Harvesters, Reapers & Straw Balers.</p></div>
+            <div style="padding:14px;border:1px solid var(--line);border-radius:14px;background:#fbfdfb"><b>Jun – Sep (Kharif)</b><p class="hint">Steady tractor, disc harrow & paddy transplanter demand.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL 6: MAINTENANCE -->
+      <section class="tab-panel" id="panel-maintenance">
+        <div class="widget-grid">
+          <div class="panel-box">
+            <h3>🛠️ Log Machine Service / Repair</h3>
+            <form id="maintForm" class="form-grid" style="margin-top:12px">
+              <div><label class="lbl">Select Machine</label><select id="mEquip" class="input" required></select></div>
+              <div class="two">
+                <div><label class="lbl">Service Type</label><input id="mType" class="input" required placeholder="e.g. Oil Change / Blade Check"></div>
+                <div><label class="lbl">Cost (₹)</label><input id="mCost" type="number" min="0" class="input" value="0"></div>
+              </div>
+              <div><label class="lbl">Next Service Due</label><input id="mDue" type="date" class="input"></div>
+              <div><label class="lbl">Notes</label><textarea id="mNotes" class="input" rows="2" placeholder="Parts replaced, engine hours…"></textarea></div>
+              <button class="btn btn-primary" type="submit">Save Service Log →</button>
+            </form>
+          </div>
+          <div class="panel-box">
+            <h3>📒 Service History</h3>
+            <div id="maintList" class="form-grid" style="margin-top:12px"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL 7: FARMER MESSAGES -->
+      <section class="tab-panel" id="panel-messages">
+        <div class="section-head"><div><h2>💬 Farmer Inquiries & Replies</h2><p>Reply to farmers asking about delivery times, fuel or operator availability.</p></div></div>
+        <div class="widget-grid">
+          <div class="panel-box">
+            <h3>Inbox Thread</h3>
+            <div class="chat-list" id="chatList" style="margin-top:12px"></div>
+          </div>
+          <div class="panel-box">
+            <h3>Reply to Farmer</h3>
+            <form id="chatForm" class="form-grid" style="margin-top:12px">
+              <div><label class="lbl">Farmer Email</label><input id="chatTo" type="email" class="input" value="demo@agrirent.com" required></div>
+              <div><label class="lbl">Reply Message</label><textarea id="chatBody" class="input" rows="3" required placeholder="Type your reply…"></textarea></div>
+              <button class="btn btn-primary" type="submit">Send Reply →</button>
+            </form>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- Add / Edit Equipment Modal -->
+<div class="modal-back" id="eqModal">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-head"><b id="eqModalTitle">Add New Equipment</b><button class="btn btn-sm" style="background:#ffffff22;color:#fff" onclick="closeEqModal()">✕</button></div>
+    <div class="modal-body">
+      <form id="eqForm" class="form-grid">
+        <input type="hidden" id="editId">
+        <div><label class="lbl">Machine Name</label><input id="fName" class="input" required placeholder="e.g. Mahindra Arjun Novo 605"></div>
+        <div class="two">
+          <div><label class="lbl">Category</label>
+            <select id="fCat" class="input">
+              <option>Tractors</option><option>Harvesters</option><option>Tillage</option>
+              <option>Seeding</option><option>Spraying</option><option>Irrigation</option>
+              <option>Drones</option><option>Harvesting</option>
+            </select>
+          </div>
+          <div><label class="lbl">Daily Rent (₹)</label><input id="fPrice" type="number" min="100" class="input" required placeholder="1600"></div>
+        </div>
+        <div class="two">
+          <div><label class="lbl">Location</label><input id="fLoc" class="input" required placeholder="City, State"></div>
+          <div><label class="lbl">Status</label><select id="fStatus" class="input"><option>Available</option><option>Booked</option><option>Maintenance</option></select></div>
+        </div>
+        <div><label class="lbl">Description</label><textarea id="fDesc" class="input" rows="2" placeholder="HP, attachments, fuel policy…"></textarea></div>
+        <div>
+          <label class="lbl">Photo URL (or quick pick below)</label>
+          <input id="fImg" class="input" placeholder="https://…">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px" id="presetChips"></div>
+        </div>
+        <label class="hint"><input type="checkbox" id="fOp"> Trained Operator / Driver Included</label>
+        <button class="btn btn-primary" type="submit" id="eqSubmitBtn">Publish Machine →</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Assign Driver Modal -->
+<div class="modal-back" id="assignModal">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-head"><b>Assign Operator to Booking</b><button class="btn btn-sm" style="background:#ffffff22;color:#fff" onclick="closeAssign()">✕</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="assignBkId">
+      <div><label class="lbl">Select Operator</label><select id="assignDrvSel" class="input"></select></div>
+      <button class="btn btn-primary" onclick="saveAssign()">Assign & Confirm →</button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Confirm Modal -->
+<div class="modal-back" id="delModal">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-head"><b>Remove Equipment</b><button class="btn btn-sm" style="background:#ffffff22;color:#fff" onclick="closeDel()">✕</button></div>
+    <div class="modal-body">
+      <p style="margin:0">Remove <b id="delName"></b> from your fleet?</p>
+      <div style="display:flex;gap:10px;justify-content:flex-end">
+        <button class="btn btn-ghost btn-sm" onclick="closeDel()">Cancel</button>
+        <button class="btn btn-dark btn-sm" id="confirmDelBtn">Yes, Remove</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/store.js"></script>
+<script>
+const u = requireAuth('renter');
+if(u){
+  document.getElementById('hello').textContent = `Namaste, ${(u.name||'Owner').split(' ')[0]} 🚜`;
+  document.getElementById('topSub').textContent = `${u.email}${u.location ? ' • 📍 '+u.location : ''}`;
+  document.getElementById('sideName').textContent = u.name || 'Owner';
+  document.getElementById('sideLoc').textContent = u.location || 'India';
+  document.getElementById('sideAv').textContent = (u.name||'R').split(' ').map(s=>s[0]).slice(0,2).join('').toUpperCase();
+  document.getElementById('oName').value = u.name || '';
+  document.getElementById('oUpi').value = u.upiId || '';
+  document.getElementById('oPhone').value = u.phone || '';
+  document.getElementById('oLoc').value = u.location || '';
+  document.getElementById('langMount').innerHTML = langSwitcher();
+  renderNotificationBell('notifMount');
+  if(window.applyI18n) applyI18n();
+  document.getElementById('presetChips').innerHTML = EQUIP_PRESETS.map(p=>`<button type="button" class="btn btn-ghost btn-sm" style="padding:4px 10px;font-size:11.5px" onclick="document.getElementById('fImg').value='${p.url}'">📷 ${p.label}</button>`).join('');
+}
+
+const TITLES = {
+  overview:'Business Overview', requests:'Incoming Booking Requests',
+  fleet:'My Equipment Fleet', drivers:'Operators & Dispatch',
+  earnings:'Earnings & Payouts', maintenance:'Maintenance & Service Log',
+  messages:'Farmer Inquiries'
+};
+function switchTab(name){
+  document.querySelectorAll('.side-link[data-tab]').forEach(b=>b.classList.toggle('active', b.dataset.tab===name));
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.toggle('active', p.id==='panel-'+name));
+  document.getElementById('pageHeading').textContent = TITLES[name] || 'Renter Portal';
+  document.getElementById('sidebar').classList.remove('open');
+}
+window.switchTab = switchTab;
+if(location.hash==='#fleet') switchTab('fleet');
+if(location.hash==='#requests') switchTab('requests');
+if(location.hash==='#earnings') switchTab('earnings');
+if(location.hash==='#maintenance') switchTab('maintenance');
+
+let myFleet = [];
+let incomingBk = [];
+let maintLogs = readJSON(LS_MAINT, []);
+let drivers = readJSON(LS_DRIVERS, []);
+if(!drivers.length){
+  drivers = [
+    {id:'drv-1', name:'Gurpreet Singh', phone:'9814011223', license:'PB-10-20210045 (Tractor & Harvester)', status:'Available'},
+    {id:'drv-2', name:'Rajesh Yadav', phone:'9826099887', license:'MP-09-20190082 (Combine & Baler)', status:'Available'},
+    {id:'drv-3', name:'Suresh Patil', phone:'9822044556', license:'MH-15-20220119 (Tillage & Sprayer)', status:'Available'},
+    {id:'drv-4', name:'Manoj Kumar', phone:'9812077665', license:'HR-05-20200314 (Laser Leveler & Seeder)', status:'Available'},
+    {id:'drv-5', name:'Vikram Chauhan', phone:'9845033441', license:'DGCA-RPC-4412 (Agri Spray Drone Pilot)', status:'Available'}
+  ];
+  writeJSON(LS_DRIVERS, drivers);
+}
+let messages = [];
+
+function loadLocalFleet(){ myFleet = allEquipment().filter(e => e.ownerEmail === u.email || e.ownerEmail === 'renter@agrirent.com'); }
+
+function paintStats(){
+  const validBk = incomingBk.filter(b=>b.status!=='cancelled');
+  const gross = validBk.reduce((s,b)=>s+Number(b.total||0),0);
+  const pendingCount = incomingBk.filter(b=>b.status==='pending'||b.status==='confirmed').length;
+  const avgRating = myFleet.length ? (myFleet.reduce((s,e)=>s+Number(e.rating||4.6),0)/myFleet.length).toFixed(1) : '—';
+  document.getElementById('cntReq').textContent = pendingCount;
+  document.getElementById('cntFleet').textContent = myFleet.length;
+
+  document.getElementById('stats').innerHTML = `
+    <div class="stat"><div class="stat-ico">🚜</div><div><b>${myFleet.length}</b><span>Listed Machines</span></div></div>
+    <div class="stat"><div class="stat-ico blue">📥</div><div><b>${pendingCount}</b><span>Open Bookings</span></div></div>
+    <div class="stat"><div class="stat-ico amber">₹</div><div><b>${money(gross)}</b><span>Gross Revenue</span></div></div>
+    <div class="stat"><div class="stat-ico">★</div><div><b>${avgRating}</b><span>Fleet Rating</span></div></div>`;
+
+  // Revenue chart by machine
+  const byMachine = {};
+  validBk.forEach(b=>{ const lbl = (b.equipName||'Machine').split(' ')[0]; byMachine[lbl] = (byMachine[lbl]||0) + Number(b.total||0); });
+  const chartItems = Object.entries(byMachine).slice(0,6).map(([k,v],i)=>({label:k, value:v, highlight:i===0}));
+  document.getElementById('revChart').innerHTML = chartItems.length ? svgBarChart(chartItems, '#5a3b18') : '<p class="hint">Bookings will appear here as revenue bars.</p>';
+
+  // Fleet utilization bars
+  document.getElementById('fleetUtilBox').innerHTML = myFleet.slice(0,4).map(e=>{
+    const pct = Math.min(100, Math.max(18, Math.round(((e.trips||1)/200)*100)));
+    return `<div>
+      <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><b>${e.name}</b><span class="pill ${e.status||'Available'}">${e.status||'Available'}</span></div>
+      <div class="prog-bar"><i style="width:${pct}%"></i></div>
+    </div>`;
+  }).join('') || '<p class="hint">Add machines to view fleet utilization.</p>';
+
+  // Recent requests preview
+  document.getElementById('recentReqBox').innerHTML = incomingBk.slice(0,3).map(b=>`
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--bg);flex-wrap:wrap">
+      <div><b>${b.id} • ${b.equipName}</b><div class="hint">Farmer: ${b.name||b.email} • ${b.from} → ${b.to} • ${money(b.total)}</div></div>
+      <div style="display:flex;gap:6px;align-items:center"><span class="pill ${b.status}">${b.status}</span>${b.status==='pending'?`<button class="btn btn-primary btn-sm" onclick="setBkStatus('${b.id}','confirmed')">Accept</button>`:''}</div>
+    </div>`).join('') || '<div class="hint">No requests yet.</div>';
+
+  const onlinePaid = validBk.filter(b=>b.payStatus==='paid').reduce((s,b)=>s+Number(b.total||0),0);
+  const codPending = validBk.filter(b=>b.payStatus!=='paid').reduce((s,b)=>s+Number(b.total||0),0);
+  const completedRev = validBk.filter(b=>b.status==='completed').reduce((s,b)=>s+Number(b.total||0),0);
+  document.getElementById('earnBreakdown').innerHTML = `
+    <div><b>Online Paid (UPI / Razorpay)</b><br>${money(onlinePaid)}</div>
+    <div><b>COD Pending Collection</b><br>${money(codPending)}</div>
+    <div><b>Completed Rentals</b><br>${money(completedRev)}</div>
+    <div><b>Platform Commission</b><br>₹0 (0% Launch Offer)</div>`;
+}
+
+function paintRequests(){
+  const filter = document.getElementById('reqFilter').value;
+  const rows = incomingBk.filter(b=>!filter || b.status===filter);
+  const tbl = document.getElementById('reqTbl'), empty = document.getElementById('reqEmpty');
+  if(!rows.length){ tbl.style.display='none'; empty.style.display='block'; return; }
+  tbl.style.display='table'; empty.style.display='none';
+  document.querySelector('#reqTbl tbody').innerHTML = rows.map(b=>`<tr>
+    <td><b>${b.id}</b> • ${b.name || b.email}<br><span class="hint">📍 ${b.address||''}</span></td>
+    <td><b>${b.equipName}</b><br><span class="hint">${b.driverName ? '👨‍🌾 '+b.driverName : 'No driver assigned'}</span></td>
+    <td>${b.from} → ${b.to}<br><span class="hint">${b.days} day(s)</span></td>
+    <td><b>${money(b.total)}</b><br><span class="hint">${(b.payMethod||'cod').toUpperCase()} • ${b.payStatus||'pending'}</span></td>
+    <td><span class="pill ${b.status}">${b.status}</span></td>
+    <td style="display:flex;gap:6px;flex-wrap:wrap">
+      ${b.status==='pending'?`<button class="btn btn-primary btn-sm" onclick="setBkStatus('${b.id}','confirmed')">Accept</button>`:''}
+      ${(b.status==='pending'||b.status==='confirmed')?`<button class="btn btn-ghost btn-sm" onclick="openAssign('${b.id}')">👨‍🌾 Driver</button>`:''}
+      ${b.status==='confirmed'?`<button class="btn btn-dark btn-sm" onclick="setBkStatus('${b.id}','active')">Dispatch</button>`:''}
+      ${(b.status==='confirmed'||b.status==='active')?`<button class="btn btn-wheat btn-sm" onclick="setBkStatus('${b.id}','completed','paid')">Complete</button>`:''}
+      ${(b.status==='pending'||b.status==='confirmed')?`<button class="btn btn-ghost btn-sm" onclick="setBkStatus('${b.id}','cancelled')">Decline</button>`:''}
+    </td>
+  </tr>`).join('');
+}
+window.paintRequests = paintRequests;
+
+window.setBkStatus = async (id, status, payStatus, driverName)=>{
+  try{ await apiFetch('/api/bookings/'+id+'/status', {method:'PATCH', body:JSON.stringify({status, payStatus, driverName})}); }catch{}
+  const b = incomingBk.find(x=>x.id===id);
+  if(b){ if(status) b.status = status; if(payStatus) b.payStatus = payStatus; if(driverName!==undefined) b.driverName = driverName; }
+  const localAll = getBookings(); const lb = localAll.find(x=>x.id===id);
+  if(lb){ if(status) lb.status = status; if(payStatus) lb.payStatus = payStatus; writeJSON(LS_BOOKINGS, localAll); }
+  paintStats(); paintRequests();
+  toast(`Booking ${id} updated`);
+};
+
+const assignModal = document.getElementById('assignModal');
+window.openAssign = (bkId)=>{
+  document.getElementById('assignBkId').value = bkId;
+  document.getElementById('assignDrvSel').innerHTML = drivers.length
+    ? drivers.map(d=>`<option value="${d.name}">${d.name} (${d.specialty})</option>`).join('')
+    : '<option value="Self / Owner Operated">Self / Owner Operated</option>';
+  assignModal.classList.add('open');
+};
+window.closeAssign = ()=>assignModal.classList.remove('open');
+window.saveAssign = async ()=>{
+  const id = document.getElementById('assignBkId').value;
+  const drv = document.getElementById('assignDrvSel').value;
+  closeAssign();
+  await setBkStatus(id, 'confirmed', undefined, drv);
+};
+
+function paintFleet(){
+  const grid = document.getElementById('fleetGrid'), empty = document.getElementById('fleetEmpty');
+  document.getElementById('mEquip').innerHTML = myFleet.length ? myFleet.map(e=>`<option value="${e.id}">${e.name}</option>`).join('') : '<option value="">Add a machine first</option>';
+  if(!myFleet.length){ grid.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display='none';
+  grid.innerHTML = myFleet.map(e=>`
+  <article class="card">
+    <div class="card-img">
+      <img src="${e.img||FALLBACK_IMG}" alt="${e.name}" onerror="imgFallback(this)">
+      <div class="badge"><span>${e.category}</span><span class="light">${e.status||'Available'}</span></div>
+    </div>
+    <div class="card-body">
+      <h3>${e.name}</h3>
+      <div class="meta"><span>📍 ${e.location}</span><span>• ★ ${e.rating}</span><span>• ${e.trips||0} rentals</span></div>
+      <div class="price-row">
+        <div class="price"><b>${money(e.price)}</b> <small>/ day</small></div>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-ghost btn-sm" onclick="openEditModal('${e.id}')">Edit</button>
+          <button class="btn btn-ghost btn-sm" onclick="askDel('${e.id}','${e.name.replace(/'/g,"\\'")}')">Delete</button>
+        </div>
+      </div>
+    </div>
+  </article>`).join('');
+}
+
+const eqModal = document.getElementById('eqModal');
+function openAddModal(){
+  document.getElementById('eqModalTitle').textContent = 'Add New Equipment';
+  document.getElementById('eqSubmitBtn').textContent = 'Publish Machine →';
+  document.getElementById('editId').value = '';
+  document.getElementById('eqForm').reset();
+  document.getElementById('fLoc').value = u.location || '';
+  eqModal.classList.add('open');
+}
+window.openAddModal = openAddModal;
+
+window.openEditModal = (id)=>{
+  const e = myFleet.find(x=>x.id===id); if(!e) return;
+  document.getElementById('eqModalTitle').textContent = 'Edit Equipment';
+  document.getElementById('eqSubmitBtn').textContent = 'Save Changes →';
+  document.getElementById('editId').value = e.id;
+  document.getElementById('fName').value = e.name;
+  document.getElementById('fCat').value = e.category;
+  document.getElementById('fPrice').value = e.price;
+  document.getElementById('fLoc').value = e.location;
+  document.getElementById('fStatus').value = e.status || 'Available';
+  document.getElementById('fDesc').value = e.desc || e.description || '';
+  document.getElementById('fImg').value = e.img || '';
+  document.getElementById('fOp').checked = Boolean(e.operatorIncluded);
+  eqModal.classList.add('open');
+};
+window.closeEqModal = ()=>eqModal.classList.remove('open');
+
+document.getElementById('eqForm').onsubmit = async e=>{
+  e.preventDefault();
+  const editId = document.getElementById('editId').value;
+  const payload = {
+    name: document.getElementById('fName').value.trim(), category: document.getElementById('fCat').value,
+    price: Number(document.getElementById('fPrice').value), location: document.getElementById('fLoc').value.trim(),
+    status: document.getElementById('fStatus').value, description: document.getElementById('fDesc').value.trim(),
+    img: document.getElementById('fImg').value.trim(), operatorIncluded: document.getElementById('fOp').checked
+  };
+  if(editId){
+    try{ await apiFetch('/api/equipment/'+editId, {method:'PATCH', body:JSON.stringify(payload)}); }catch{}
+    const idx = myFleet.findIndex(x=>x.id===editId);
+    if(idx>=0) myFleet[idx] = {...myFleet[idx], ...payload, desc:payload.description};
+    toast('Machine updated ✅');
+  } else {
+    let created = null;
+    try{ const d = await apiFetch('/api/equipment', {method:'POST', body:JSON.stringify(payload)}); created = d.equipment; }catch{}
+    if(!created){
+      created = {id:'eq-'+Date.now(), ...payload, desc:payload.description, img:payload.img||FALLBACK_IMG, rating:5.0, trips:0, ownerEmail:u.email, specs:{Owner:u.name}};
+      const custom = readJSON(LS_CUSTOM_EQUIP, []); custom.unshift(created); writeJSON(LS_CUSTOM_EQUIP, custom);
+    }
+    myFleet.unshift(created);
+    toast('New machine published 🎉');
+  }
+  closeEqModal();
+  await refreshEquipmentFromAPI();
+  loadLocalFleet(); paintStats(); paintFleet();
+};
+
+let pendingDelId = null;
+const delModal = document.getElementById('delModal');
+window.askDel = (id, name)=>{ pendingDelId = id; document.getElementById('delName').textContent = name; delModal.classList.add('open'); };
+window.closeDel = ()=>delModal.classList.remove('open');
+document.getElementById('confirmDelBtn').onclick = async ()=>{
+  if(!pendingDelId) return;
+  try{ await apiFetch('/api/equipment/'+pendingDelId, {method:'DELETE'}); }catch{}
+  writeJSON(LS_CUSTOM_EQUIP, readJSON(LS_CUSTOM_EQUIP, []).filter(x=>x.id!==pendingDelId));
+  myFleet = myFleet.filter(x=>x.id!==pendingDelId);
+  closeDel(); paintStats(); paintFleet(); toast('Machine removed');
+};
+
+/* ---- Drivers ---- */
+function paintDrivers(){
+  const box = document.getElementById('drvList');
+  if(!drivers.length){ box.innerHTML = '<div class="empty">No operators added yet.</div>'; return; }
+  box.innerHTML = drivers.map(d=>`
+    <div style="border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;justify-content:space-between;align-items:center">
+      <div><b>👨‍🌾 ${d.name}</b> <span class="pill confirmed">${d.status||'Available'}</span><div class="hint">📞 ${d.phone} • ${d.specialty}</div></div>
+      <button class="btn btn-ghost btn-sm" onclick="delDrv(${d.id})">✕</button>
+    </div>`).join('');
+}
+document.getElementById('drvForm').onsubmit = async e=>{
+  e.preventDefault();
+  const body = { name:document.getElementById('dName').value, phone:document.getElementById('dPhone').value, specialty:document.getElementById('dSpec').value };
+  try{
+    await apiFetch('/api/renter/drivers', {method:'POST', body:JSON.stringify(body)});
+    const d = await apiFetch('/api/renter/drivers'); drivers = d.drivers || [];
+  }catch{ drivers.unshift({id:Date.now(), ...body, status:'Available'}); writeJSON(LS_DRIVERS, drivers); }
+  paintDrivers(); toast('Operator added 👨‍🌾'); e.target.reset();
+};
+window.delDrv = async (id)=>{
+  try{ await apiFetch('/api/renter/drivers/'+id, {method:'DELETE'}); }catch{}
+  drivers = drivers.filter(x=>x.id!==id); writeJSON(LS_DRIVERS, drivers); paintDrivers();
+};
+
+/* ---- Payout, Maintenance, Messages, CSV ---- */
+document.getElementById('payoutForm').onsubmit = async e=>{
+  e.preventDefault();
+  await updateProfile({ name:document.getElementById('oName').value, upiId:document.getElementById('oUpi').value, phone:document.getElementById('oPhone').value, location:document.getElementById('oLoc').value });
+  toast('Payout & hub settings saved ✅');
+};
+
+function paintMaint(){
+  const box = document.getElementById('maintList');
+  if(!maintLogs.length){ box.innerHTML='<div class="empty">No service logs yet.</div>'; return; }
+  box.innerHTML = maintLogs.map(l=>`
+    <div style="border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;justify-content:space-between;gap:10px;align-items:start">
+      <div><b>${l.equip_name || l.equipName}</b> — ${l.service_type || l.serviceType}<br><span class="hint">${l.notes || 'Routine check'} • Cost: ${money(l.cost||0)}${(l.next_due||l.nextDue) ? ' • Next due: '+(l.next_due||l.nextDue) : ''}</span></div>
+      <button class="btn btn-ghost btn-sm" onclick="delMaint(${l.id})">✕</button>
+    </div>`).join('');
+}
+document.getElementById('maintForm').onsubmit = async e=>{
+  e.preventDefault();
+  const equipId = document.getElementById('mEquip').value;
+  if(!equipId){ toast('Please add a machine first'); return; }
+  const body = { equipId, serviceType:document.getElementById('mType').value, cost:Number(document.getElementById('mCost').value||0), nextDue:document.getElementById('mDue').value, notes:document.getElementById('mNotes').value };
+  try{ await apiFetch('/api/renter/maintenance', {method:'POST', body:JSON.stringify(body)}); maintLogs = (await apiFetch('/api/renter/maintenance')).logs || []; }
+  catch{ const eq = myFleet.find(x=>x.id===equipId); maintLogs.unshift({id:Date.now(), equipName:eq?eq.name:equipId, ...body}); writeJSON(LS_MAINT, maintLogs); }
+  paintMaint(); toast('Service log recorded 🛠️'); e.target.reset();
+};
+window.delMaint = async (id)=>{ try{ await apiFetch('/api/renter/maintenance/'+id, {method:'DELETE'}); }catch{} maintLogs = maintLogs.filter(x=>x.id!==id); writeJSON(LS_MAINT, maintLogs); paintMaint(); };
+
+function paintMessages(){
+  const box = document.getElementById('chatList');
+  if(!messages.length){ box.innerHTML = '<div class="empty">No farmer inquiries yet.</div>'; return; }
+  box.innerHTML = [...messages].reverse().map(m=>{
+    const isMe = m.from_email === u.email;
+    return `<div class="chat-msg ${isMe?'me':'them'}">
+      <div style="font-size:11px;opacity:.75;margin-bottom:3px">${isMe?'You':(m.from_name||m.from_email)} • ${m.equip_name||'Inquiry'}</div>
+      <div>${m.body}</div>
+    </div>`;
+  }).join('');
+}
+document.getElementById('chatForm').onsubmit = async e=>{
+  e.preventDefault();
+  await sendMessage({ toEmail:document.getElementById('chatTo').value, equipName:'Owner Reply', body:document.getElementById('chatBody').value });
+  document.getElementById('chatBody').value = '';
+  messages = await fetchMessages();
+  paintStats(); paintMessages(); toast('Reply sent 💬');
+};
+
+window.exportCSV = ()=>{
+  const rows = [['Booking ID','Farmer','Machine','From','To','Days','Total INR','Pay Method','Pay Status','Status']];
+  incomingBk.forEach(b=>rows.push([b.id, b.name||b.email, b.equipName, b.from, b.to, b.days, b.total, b.payMethod, b.payStatus, b.status]));
+  const csv = rows.map(r=>r.map(v=>`"${String(v||'').replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv'}));
+  a.download = 'agrirent-renter-ledger.csv';
+  a.click();
+  toast('Ledger CSV exported ⬇');
+};
+
+(async function init(){
+  loadLocalFleet(); paintStats(); paintFleet(); paintRequests(); paintDrivers(); paintMaint(); paintMessages();
+  try{
+    await refreshEquipmentFromAPI();
+    loadLocalFleet();
+    incomingBk = await renterBookingsAsync();
+    const [m, dr, ms] = await Promise.all([
+      apiFetch('/api/renter/maintenance').catch(()=>({logs:maintLogs})),
+      apiFetch('/api/renter/drivers').catch(()=>({drivers})),
+      fetchMessages()
+    ]);
+    maintLogs = m.logs || maintLogs;
+    drivers = dr.drivers || drivers;
+    messages = ms || [];
+    paintStats(); paintFleet(); paintRequests(); paintDrivers(); paintMaint(); paintMessages();
+  }catch{}
+})();
+</script>
+</body>
+</html>

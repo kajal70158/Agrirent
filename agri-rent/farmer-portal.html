@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Farmer Portal — AgriRent</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="app-shell">
+  <!-- LEFT SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="farmer-portal.html"><span class="brand-mark">🌾</span><span><small>AgriRent</small><strong>Farmer Portal</strong></span></a>
+
+    <div class="side-group">
+      <div class="side-label">Workspace</div>
+      <button class="side-link active" data-tab="overview" onclick="switchTab('overview')">🏠 Overview & Rent</button>
+      <button class="side-link" data-tab="bookings" onclick="switchTab('bookings')">📋 My Bookings <span class="badge-cnt" id="cntBk">0</span></button>
+      <button class="side-link" data-tab="saved" onclick="switchTab('saved')">❤️ Saved Machines <span class="badge-cnt" id="cntWish">0</span></button>
+    </div>
+
+    <div class="side-group">
+      <div class="side-label">Agri Intelligence</div>
+      <button class="side-link" data-tab="agri-tools" onclick="switchTab('agri-tools')">📈 Mandi & 7-Day Weather</button>
+      <button class="side-link" data-tab="crop-hub" onclick="switchTab('crop-hub')">🌱 Crop Planner & Soil</button>
+      <button class="side-link" data-tab="schemes" onclick="switchTab('schemes')">🏛️ Subsidies & Schemes</button>
+    </div>
+
+    <div class="side-group">
+      <div class="side-label">Account</div>
+      <button class="side-link" data-tab="profile" onclick="switchTab('profile')">👤 Farm Profile & Help</button>
+      <a class="side-link" href="browse.html">🔍 Full Catalog View</a>
+    </div>
+
+    <div class="side-footer">
+      <div style="display:flex;align-items:center;gap:10px">
+        <span class="avatar" id="sideAv">F</span>
+        <div style="min-width:0"><b id="sideName" style="display:block;font-size:13.5px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Farmer</b><span style="font-size:11.5px;opacity:.75" id="sideLoc">India</span></div>
+      </div>
+      <button class="btn btn-dark btn-sm" style="width:100%;border:1px solid rgba(255,255,255,.15)" onclick="logout()">Logout</button>
+    </div>
+  </aside>
+
+  <!-- MAIN AREA -->
+  <div class="app-main">
+    <header class="app-topbar">
+      <div style="display:flex;align-items:center;gap:12px">
+        <button class="mob-menu-btn" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+        <div>
+          <b id="pageHeading" style="font-size:16px">Overview & Equipment Rental</b>
+          <div class="hint" id="topSub">Welcome back</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <div id="langMount"></div>
+        <div id="notifMount"></div>
+        <a class="btn btn-primary btn-sm" href="browse.html">+ Rent Machine</a>
+      </div>
+    </header>
+
+    <div class="app-content">
+      <!-- PANEL 1: OVERVIEW & RENT -->
+      <section class="tab-panel active" id="panel-overview">
+        <div class="portal-banner">
+          <div>
+            <span class="eyebrow" style="background:rgba(255,255,255,.14);color:#fefae0;border-color:rgba(255,255,255,.2)">🌾 Farmer Workspace • Verified Fleet</span>
+            <h1 id="hello">Namaste, Farmer 🙏</h1>
+            <p id="sub">Search tractors, harvesters & drones nearby, track live deliveries, check Mandi rates and get weather-timed spray advisories.</p>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button class="btn btn-wheat" onclick="switchTab('agri-tools')">🌦️ Weather & Mandi</button>
+            <button class="btn btn-ghost" onclick="switchTab('crop-hub')">📐 Acreage Estimator</button>
+          </div>
+        </div>
+
+        <div class="stats" id="stats"></div>
+
+        <!-- Mini Overview Insights: Next Booking + Today's Weather + Top Mandi -->
+        <div class="widget-grid" style="margin-bottom:22px">
+          <div class="panel-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+              <h3>📅 Next Scheduled Rental</h3>
+              <button class="btn btn-ghost btn-sm" onclick="switchTab('bookings')">All bookings →</button>
+            </div>
+            <div id="nextRentalBox"></div>
+          </div>
+          <div class="panel-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+              <h3>📈 Top Mandi Rates Today</h3>
+              <button class="btn btn-ghost btn-sm" onclick="switchTab('agri-tools')">All Mandis →</button>
+            </div>
+            <div id="miniMandiBox" class="form-grid" style="gap:8px"></div>
+          </div>
+        </div>
+
+        <div class="section-head">
+          <div><h2>Available Farm Machines</h2><p>Click ❤️ to save or "Rent now" to choose dates & UPI / Razorpay / COD</p></div>
+        </div>
+        <div class="filters">
+          <div class="searchbar"><input id="q" class="input" placeholder="🔍 Search tractor, harvester, drone, location…"></div>
+          <select id="cat" class="input" style="max-width:170px"><option value="">All categories</option></select>
+          <select id="sort" class="input" style="max-width:170px">
+            <option value="">Sort: Popular</option>
+            <option value="low">Price: Low → High</option>
+            <option value="high">Price: High → Low</option>
+            <option value="rating">Top rated</option>
+          </select>
+          <label class="hint" style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:700"><input type="checkbox" id="opOnly"> 👨‍🌾 Operator Included</label>
+        </div>
+        <div class="grid" id="equipGrid"></div>
+        <div class="empty" id="equipEmpty" style="display:none">No equipment matches your filter.</div>
+      </section>
+
+      <!-- PANEL 2: MY BOOKINGS -->
+      <section class="tab-panel" id="panel-bookings">
+        <div class="section-head">
+          <div><h2>My Equipment Bookings</h2><p>Track owner approval, assigned driver, payment status & GST invoices.</p></div>
+          <a class="btn btn-primary btn-sm" href="browse.html">+ New Booking</a>
+        </div>
+        <div class="panel-box" style="margin-bottom:18px">
+          <h3>📊 Monthly Rental Spend</h3>
+          <div class="chart-box" id="spendChart"></div>
+        </div>
+        <div style="overflow:auto">
+          <table class="table" id="bkTbl">
+            <thead><tr><th>Booking</th><th>Machine & Driver</th><th>Dates</th><th>Payment</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="empty" id="bkEmpty" style="display:none;margin-top:14px">No bookings yet. <a href="browse.html" style="font-weight:800;color:var(--green-700)">Browse equipment →</a></div>
+      </section>
+
+      <!-- PANEL 3: MANDI & 7-DAY WEATHER -->
+      <section class="tab-panel" id="panel-agri-tools">
+        <div class="panel-box" style="margin-bottom:18px">
+          <div class="section-head" style="margin-bottom:8px">
+            <div><h3>🌦️ 7-Day Farm Weather & Spray Advisory</h3><p class="hint">Wind speed, rain risk & optimal field-work window</p></div>
+            <select id="weatherCity" class="input" style="max-width:210px" onchange="renderWeather()">
+              <option value="punjab">Ludhiana, Punjab</option>
+              <option value="haryana">Karnal, Haryana</option>
+              <option value="mp">Indore, MP</option>
+              <option value="mh">Nashik, Maharashtra</option>
+              <option value="up">Kanpur, UP</option>
+              <option value="guj">Rajkot, Gujarat</option>
+              <option value="tn">Coimbatore, TN</option>
+            </select>
+          </div>
+          <div id="weatherBox"></div>
+        </div>
+
+        <div class="panel-box">
+          <div class="section-head" style="margin-bottom:12px">
+            <div><h3>📈 Live Mandi Prices, Trends & Harvest Calculator</h3><p class="hint">Compare Modal Mandi rate vs Govt MSP before selling</p></div>
+            <input id="mandiQ" class="input" style="max-width:250px" placeholder="Search crop or mandi…" oninput="renderMandi()">
+          </div>
+          <div style="overflow:auto">
+            <table class="table" id="mandiTbl">
+              <thead><tr><th>Crop</th><th>Mandi</th><th>Govt MSP</th><th>Modal Price</th><th>6-Wk Trend</th><th>Change</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div style="margin-top:16px;padding:14px;background:var(--green-50);border:1px solid var(--line);border-radius:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+            <b>💰 Harvest Revenue Estimator:</b>
+            <select id="harvestCrop" class="input" style="max-width:210px" onchange="calcHarvest()"></select>
+            <input id="harvestQtl" type="number" min="1" value="40" class="input" style="max-width:130px" oninput="calcHarvest()" placeholder="Quintals">
+            <span id="harvestOut" style="font-weight:800;color:var(--green-900);margin-left:auto"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL 4: CROP PLANNER, ESTIMATOR & SOIL -->
+      <section class="tab-panel" id="panel-crop-hub">
+        <div class="widget-grid">
+          <div class="panel-box">
+            <h3>📐 Smart Acreage & Machine Estimator</h3>
+            <p class="hint" style="margin:0 0 12px">Calculate machine hours, days & exact rental budget for your field.</p>
+            <div class="form-grid">
+              <div class="two">
+                <div><label class="lbl">Farm Area (Acres)</label><input id="calcAcres" type="number" min="1" value="6" class="input" oninput="calcEstimate()"></div>
+                <div><label class="lbl">Operation</label>
+                  <select id="calcOp" class="input" onchange="calcEstimate()">
+                    <option value="plough">Ploughing / Tillage (Rotavator + Tractor)</option>
+                    <option value="sow">Sowing / Seeding (Seed Drill)</option>
+                    <option value="spray">Crop Spraying (Agri Drone / Sprayer)</option>
+                    <option value="harvest">Harvesting (Combine Harvester)</option>
+                    <option value="irrigate">Irrigation (7.5HP Pump Set)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="glass" style="background:var(--green-50);border-color:var(--line);color:var(--ink)" id="calcResult"></div>
+              <a id="calcLink" class="btn btn-primary btn-sm" href="browse.html">Find Recommended Machine →</a>
+            </div>
+          </div>
+
+          <div class="panel-box">
+            <h3>🌱 Soil Health & NPK Fertilizer Guide</h3>
+            <p class="hint" style="margin:0 0 12px">Tailored dosage & residue management tips</p>
+            <div class="two" style="margin-bottom:12px">
+              <select id="soilType" class="input" onchange="renderSoil()">
+                <option value="alluvial">Alluvial Soil (North Plains)</option>
+                <option value="black">Black Cotton Soil (Regur)</option>
+                <option value="red">Red / Loamy Soil</option>
+              </select>
+              <select id="soilCrop" class="input" onchange="renderSoil()">
+                <option value="wheat">Wheat (Rabi)</option>
+                <option value="paddy">Paddy / Rice (Kharif)</option>
+                <option value="cotton">Cotton</option>
+                <option value="soybean">Soybean / Pulses</option>
+              </select>
+            </div>
+            <div id="soilOut" class="spec"></div>
+          </div>
+        </div>
+
+        <div class="panel-box" style="margin-top:18px">
+          <h3>🗓️ Crop Lifecycle & Recommended Machinery</h3>
+          <div class="grid grid-4" style="margin-top:12px">
+            <div style="padding:14px;border:1px solid var(--line);border-radius:14px;background:#fbfdfb"><b>1. Land Prep (Day 1–5)</b><p class="hint">Deep Plough / Disc Harrow + 7ft Rotavator for uniform seedbed.</p></div>
+            <div style="padding:14px;border:1px solid var(--line);border-radius:14px;background:#fbfdfb"><b>2. Sowing (Day 6–12)</b><p class="hint">9-Row Seed-Cum-Fertilizer Drill saves 20% seed & boosts germination.</p></div>
+            <div style="padding:14px;border:1px solid var(--line);border-radius:14px;background:#fbfdfb"><b>3. Care & Spray (Day 25–75)</b><p class="hint">7.5HP Solar/Diesel Pump + Agri Spray Drone (10L/acre coverage).</p></div>
+            <div style="padding:14px;border:1px solid var(--line);border-radius:14px;background:#fbfdfb"><b>4. Harvest (Day 110+)</b><p class="hint">14ft Combine Harvester + Square Straw Baler for extra stubble income.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL 5: GOVT SCHEMES -->
+      <section class="tab-panel" id="panel-schemes">
+        <div class="section-head"><div><h2>🏛️ Government Schemes & Subsidies</h2><p>Financial support & machinery subsidies available for Indian farmers</p></div></div>
+        <div class="grid">
+          <div class="panel-box">
+            <span class="eyebrow">40%–50% Subsidy</span>
+            <h3 style="margin-top:10px">SMAM – Farm Mechanization</h3>
+            <p class="hint">Sub-Mission on Agricultural Mechanization grants 40%–50% subsidy on tractors, rotavators, drones & Custom Hiring Centres (CHC).</p>
+            <div style="margin-top:10px;font-size:13px;font-weight:700;color:var(--green-800)">Eligibility: Small & Marginal Farmers, FPOs</div>
+          </div>
+          <div class="panel-box">
+            <span class="eyebrow">₹6,000 / Year</span>
+            <h3 style="margin-top:10px">PM-KISAN & KCC Credit</h3>
+            <p class="hint">Direct income support of ₹2,000 per installment + Kisan Credit Card working capital at 4% interest with prompt repayment.</p>
+            <div style="margin-top:10px;font-size:13px;font-weight:700;color:var(--green-800)">Tip: Use KCC for seasonal machinery rentals</div>
+          </div>
+          <div class="panel-box">
+            <span class="eyebrow">Crop Insurance</span>
+            <h3 style="margin-top:10px">PMFBY Fasal Bima</h3>
+            <p class="hint">Comprehensive weather & yield-loss cover at just 1.5% premium (Rabi) and 2% (Kharif) — remainder paid by Centre & State.</p>
+            <div style="margin-top:10px;font-size:13px;font-weight:700;color:var(--green-800)">Apply via CSC or PMFBY portal</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL 6: SAVED MACHINES -->
+      <section class="tab-panel" id="panel-saved">
+        <div class="section-head"><div><h2>Saved Machines ❤️</h2><p>Quickly rent equipment you bookmarked.</p></div></div>
+        <div class="grid" id="savedGrid"></div>
+        <div class="empty" id="savedEmpty" style="display:none">No saved machines yet. Click ❤️ on any machine card to save it here.</div>
+      </section>
+
+      <!-- PANEL 7: OWNER MESSAGES -->
+      <section class="tab-panel" id="panel-messages">
+        <div class="section-head"><div><h2>💬 Direct Owner Messages</h2><p>Coordinate delivery timings, diesel/driver terms & location pins with equipment owners.</p></div></div>
+        <div class="widget-grid">
+          <div class="panel-box">
+            <h3>Conversation Thread</h3>
+            <div class="chat-list" id="chatList" style="margin-top:12px"></div>
+          </div>
+          <div class="panel-box">
+            <h3>Send Message to Owner</h3>
+            <form id="chatForm" class="form-grid" style="margin-top:12px">
+              <div><label class="lbl">Select Machine / Owner</label><select id="chatEquip" class="input"></select></div>
+              <div><label class="lbl">Message</label><textarea id="chatBody" class="input" rows="3" required placeholder="e.g. Need tractor tomorrow 7 AM near canal gate…"></textarea></div>
+              <button class="btn btn-primary" type="submit">Send Message →</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL 8: PROFILE & HELP -->
+      <section class="tab-panel" id="panel-profile">
+        <div class="widget-grid">
+          <div class="panel-box">
+            <h3>👤 Update Farm Profile</h3>
+            <form id="profForm" class="form-grid" style="margin-top:12px">
+              <div><label class="lbl">Full Name</label><input id="pName" class="input" required></div>
+              <div><label class="lbl">Phone</label><input id="pPhone" class="input" placeholder="10-digit mobile"></div>
+              <div><label class="lbl">Village / Tehsil / District</label><input id="pLoc" class="input" placeholder="e.g. Jagraon, Ludhiana, Punjab"></div>
+              <button class="btn btn-primary" type="submit">Save Farm Profile</button>
+            </form>
+          </div>
+          <div class="panel-box">
+            <h3>📞 Agronomist & Operator Helpdesk</h3>
+            <p class="hint">Need a trained machine operator or soil/crop advice? Submit a request and our team will call back.</p>
+            <form id="helpForm" class="form-grid" style="margin-top:12px">
+              <div><label class="lbl">Topic</label>
+                <select id="helpTopic" class="input">
+                  <option>Request Skilled Tractor/Drone Operator</option>
+                  <option>Booking / Payment Support</option>
+                  <option>Soil & Crop Machinery Advice</option>
+                </select>
+              </div>
+              <div><label class="lbl">Message / Village Details</label><textarea id="helpMsg" class="input" rows="3" required placeholder="Describe your requirement…"></textarea></div>
+              <button class="btn btn-dark" type="submit">Submit Request →</button>
+            </form>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- Review Modal -->
+<div class="modal-back" id="revModal">
+  <div class="modal" style="max-width:440px">
+    <div class="modal-head"><b>Rate & Review Equipment</b><button class="btn btn-sm" style="background:#ffffff22;color:#fff" onclick="closeRev()">✕</button></div>
+    <div class="modal-body">
+      <form id="revForm" class="form-grid">
+        <input type="hidden" id="revEquipId"><input type="hidden" id="revBookingId">
+        <div><label class="lbl">Rating</label>
+          <select id="revStars" class="input">
+            <option value="5">★★★★★ (5) Excellent</option>
+            <option value="4">★★★★☆ (4) Very Good</option>
+            <option value="3">★★★☆☆ (3) Good</option>
+            <option value="2">★★☆☆☆ (2) Fair</option>
+            <option value="1">★☆☆☆☆ (1) Poor</option>
+          </select>
+        </div>
+        <div><label class="lbl">Review</label><textarea id="revComment" class="input" rows="3" placeholder="Machine condition, timeliness, operator…"></textarea></div>
+        <button class="btn btn-primary" type="submit">Submit Review →</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Invoice Modal -->
+<div class="modal-back" id="invModal">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-head"><b>GST Rental Invoice</b><button class="btn btn-sm" style="background:#ffffff22;color:#fff" onclick="closeInv()">✕</button></div>
+    <div class="modal-body" id="invBody"></div>
+  </div>
+</div>
+
+<!-- Cancel Confirm Modal -->
+<div class="modal-back" id="cancelModal">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-head"><b>Confirm Cancellation</b><button class="btn btn-sm" style="background:#ffffff22;color:#fff" onclick="closeCancelModal()">✕</button></div>
+    <div class="modal-body">
+      <p style="margin:0">Are you sure you want to cancel booking <b id="cancelBkId"></b>? Free cancellation applies up to 24 hrs before start.</p>
+      <div style="display:flex;gap:10px;justify-content:flex-end">
+        <button class="btn btn-ghost btn-sm" onclick="closeCancelModal()">Keep Booking</button>
+        <button class="btn btn-dark btn-sm" id="confirmCancelBtn">Yes, Cancel Booking</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/store.js"></script>
+<script>
+const u = requireAuth('farmer');
+if(u){
+  document.getElementById('hello').textContent = `Namaste, ${(u.name||'Farmer').split(' ')[0]} 🙏`;
+  document.getElementById('topSub').textContent = `${u.email}${u.location ? ' • 📍 '+u.location : ''}`;
+  document.getElementById('sub').textContent = `Welcome to your Farmer Portal — rent machines nearby, check live Mandi prices, 7-day weather & crop calculators.`;
+  document.getElementById('sideName').textContent = u.name || 'Farmer';
+  document.getElementById('sideLoc').textContent = u.location || 'India';
+  document.getElementById('sideAv').textContent = (u.name||'F').split(' ').map(s=>s[0]).slice(0,2).join('').toUpperCase();
+  document.getElementById('pName').value = u.name || '';
+  document.getElementById('pPhone').value = u.phone || '';
+  document.getElementById('pLoc').value = u.location || '';
+  document.getElementById('langMount').innerHTML = langSwitcher();
+  renderNotificationBell('notifMount');
+  if(window.applyI18n) applyI18n();
+}
+
+const TITLES = {
+  overview:'Overview & Equipment Rental', bookings:'My Bookings & GST Invoices',
+  saved:'Saved Machines', messages:'Direct Owner Messages',
+  'agri-tools':'Mandi Prices & 7-Day Weather', 'crop-hub':'Crop Planner, Estimator & Soil',
+  schemes:'Government Schemes & Subsidies', profile:'Farm Profile & Helpdesk'
+};
+function switchTab(name){
+  document.querySelectorAll('.side-link[data-tab]').forEach(b=>b.classList.toggle('active', b.dataset.tab===name));
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.toggle('active', p.id==='panel-'+name));
+  document.getElementById('pageHeading').textContent = TITLES[name] || 'Farmer Portal';
+  document.getElementById('sidebar').classList.remove('open');
+}
+window.switchTab = switchTab;
+if(location.hash==='#bookings') switchTab('bookings');
+if(location.hash==='#agri-tools') switchTab('agri-tools');
+if(location.hash==='#saved') switchTab('saved');
+
+let wishlist = getLocalWishlist();
+let allBk = myBookings();
+let messages = [];
+let mandiData = [
+  { crop: 'Wheat (Lokwan)', mandi: 'Ludhiana, Punjab', msp: 2425, modal: 2560, trend: '+2.4%', history: [2410,2450,2480,2500,2530,2560] },
+  { crop: 'Paddy (Basmati 1121)', mandi: 'Karnal, Haryana', msp: 2300, modal: 3850, trend: '+4.1%', history: [3580,3640,3700,3750,3810,3850] },
+  { crop: 'Soybean (Yellow)', mandi: 'Indore, MP', msp: 4892, modal: 4720, trend: '-1.2%', history: [4840,4810,4790,4760,4740,4720] },
+  { crop: 'Cotton (Long Staple)', mandi: 'Rajkot, Gujarat', msp: 7521, modal: 7680, trend: '+1.8%', history: [7490,7520,7560,7610,7640,7680] },
+  { crop: 'Mustard (Sarson)', mandi: 'Jaipur, Rajasthan', msp: 5950, modal: 6140, trend: '+3.0%', history: [5890,5940,6010,6060,6100,6140] },
+  { crop: 'Gram (Chana)', mandi: 'Ahmednagar, MH', msp: 5650, modal: 5890, trend: '+1.5%', history: [5740,5780,5810,5840,5870,5890] },
+  { crop: 'Maize', mandi: 'Guntur, AP', msp: 2225, modal: 2340, trend: '+0.9%', history: [2280,2295,2310,2320,2330,2340] },
+  { crop: 'Onion (Red)', mandi: 'Nashik, Maharashtra', msp: null, modal: 2150, trend: '+5.6%', history: [1890,1950,2010,2060,2110,2150] }
+];
+
+function paintStats(){
+  const spent = allBk.filter(b=>b.status!=='cancelled').reduce((s,b)=>s+Number(b.total||0),0);
+  const active = allBk.filter(b=>b.status==='confirmed'||b.status==='active'||b.status==='pending').length;
+  document.getElementById('cntBk').textContent = allBk.length;
+  document.getElementById('cntWish').textContent = wishlist.length;
+  document.getElementById('stats').innerHTML = `
+    <div class="stat"><div class="stat-ico">📋</div><div><b>${allBk.length}</b><span>Total Bookings</span></div></div>
+    <div class="stat"><div class="stat-ico blue">🚜</div><div><b>${active}</b><span>Active / Upcoming</span></div></div>
+    <div class="stat"><div class="stat-ico amber">₹</div><div><b>${money(spent)}</b><span>Total Rental Spend</span></div></div>
+    <div class="stat"><div class="stat-ico rose">❤️</div><div><b>${wishlist.length}</b><span>Saved Machines</span></div></div>`;
+
+  const upcoming = allBk.find(b=>b.status==='confirmed'||b.status==='active'||b.status==='pending');
+  document.getElementById('nextRentalBox').innerHTML = upcoming ? `
+    <div style="padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--green-50);display:grid;gap:6px">
+      <div style="display:flex;justify-content:space-between;align-items:center"><b>${upcoming.equipName}</b><span class="pill ${upcoming.status}">${upcoming.status}</span></div>
+      <div class="hint">📅 ${upcoming.from} → ${upcoming.to} (${upcoming.days} days) • 📍 ${upcoming.address}</div>
+      <div class="hint">${upcoming.driverName ? '👨‍🌾 Driver: <b>'+upcoming.driverName+'</b> • ' : ''}Total: <b>${money(upcoming.total)}</b></div>
+    </div>` : `<div class="hint">No upcoming rentals scheduled. Browse equipment below to book!</div>`;
+
+  document.getElementById('miniMandiBox').innerHTML = mandiData.slice(0,3).map(m=>`
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)">
+      <div><b style="font-size:13.5px">${m.crop}</b><div class="hint">${m.mandi}</div></div>
+      <div style="text-align:right"><b>${money(m.modal)}/Qtl</b><div class="hint" style="color:${m.trend.startsWith('+')?'#14532d':'#92400e'}">${m.trend}</div></div>
+    </div>`).join('');
+}
+
+const catSel = document.getElementById('cat');
+function populateCategories(){
+  const eqs = allEquipment();
+  const cats = [...new Set(eqs.map(e=>e.category))];
+  const cur = catSel.value;
+  catSel.innerHTML = `<option value="">All categories</option>` + cats.map(c=>`<option value="${c}">${c}</option>`).join('');
+  if(cur) catSel.value = cur;
+  document.getElementById('chatEquip').innerHTML = eqs.map(e=>`<option value="${e.id}" data-owner="${e.ownerEmail||'renter@agrirent.com'}">${e.name} (${e.location})</option>`).join('');
+}
+
+function paintEquipment(){
+  const eqs = allEquipment();
+  const q = document.getElementById('q').value.toLowerCase().trim();
+  const c = catSel.value, s = document.getElementById('sort').value, op = document.getElementById('opOnly').checked;
+  let r = eqs.filter(e=>(!c || e.category===c) && (!op || e.operatorIncluded) && (!q || (e.name+e.location+e.category+(e.desc||'')).toLowerCase().includes(q)));
+  if(s==='low') r=[...r].sort((a,b)=>a.price-b.price);
+  if(s==='high') r=[...r].sort((a,b)=>b.price-a.price);
+  if(s==='rating') r=[...r].sort((a,b)=>b.rating-a.rating);
+  document.getElementById('equipGrid').innerHTML = r.map(e=>equipmentCard(e,{wishlist})).join('');
+  document.getElementById('equipEmpty').style.display = r.length?'none':'block';
+  const saved = eqs.filter(e=>wishlist.includes(e.id));
+  document.getElementById('savedGrid').innerHTML = saved.map(e=>equipmentCard(e,{wishlist})).join('');
+  document.getElementById('savedEmpty').style.display = saved.length?'none':'block';
+}
+['q','cat','sort','opOnly'].forEach(id=>document.getElementById(id).addEventListener('input', paintEquipment));
+
+window.onToggleWish = async (id)=>{
+  wishlist = await toggleWishlist(id);
+  paintStats(); paintEquipment();
+  toast(wishlist.includes(id) ? 'Saved to favorites ❤️' : 'Removed from saved');
+};
+
+function paintBookings(){
+  const tb = document.querySelector('#bkTbl tbody'), tbl = document.getElementById('bkTbl'), empty = document.getElementById('bkEmpty');
+  // Spend chart
+  const byMonth = {};
+  allBk.filter(b=>b.status!=='cancelled').forEach(b=>{
+    const m = (b.from||b.createdAt||'2026-12').slice(0,7);
+    byMonth[m] = (byMonth[m]||0) + Number(b.total||0);
+  });
+  const chartItems = Object.entries(byMonth).sort().slice(-6).map(([k,v])=>({label:k, value:v}));
+  document.getElementById('spendChart').innerHTML = chartItems.length ? svgBarChart(chartItems) : '<p class="hint">Book equipment to view your monthly spend chart.</p>';
+
+  if(!allBk.length){ tbl.style.display='none'; empty.style.display='block'; return; }
+  tbl.style.display='table'; empty.style.display='none';
+  tb.innerHTML = allBk.map(b=>`<tr>
+    <td><b>${b.id}</b><br><span class="hint">${new Date(b.createdAt||Date.now()).toLocaleDateString('en-IN')}</span></td>
+    <td><b>${b.equipName}</b><br><span class="hint">📍 ${b.address||''}${b.driverName ? ' • 👨‍🌾 '+b.driverName : ''}</span></td>
+    <td>${b.from} → ${b.to}<br><span class="hint">${b.days} day(s)</span></td>
+    <td><b>${money(b.total)}</b><br><span class="hint">${(b.payMethod||'cod').toUpperCase()} • ${b.payStatus||'pending'}</span></td>
+    <td><span class="pill ${b.status}">${b.status}</span></td>
+    <td style="display:flex;gap:6px;flex-wrap:wrap">
+      <button class="btn btn-ghost btn-sm" onclick="openInv('${b.id}')">🧾 Invoice</button>
+      <button class="btn btn-ghost btn-sm" onclick="openRev('${b.equipId}','${b.id}')">★ Review</button>
+      ${(b.status==='confirmed'||b.status==='pending')?`<button class="btn btn-ghost btn-sm" onclick="askCancelBk('${b.id}')">Cancel</button>`:''}
+    </td>
+  </tr>`).join('');
+}
+
+let pendingCancelId = null;
+const cancelModal = document.getElementById('cancelModal');
+window.askCancelBk = (id)=>{ pendingCancelId = id; document.getElementById('cancelBkId').textContent = id; cancelModal.classList.add('open'); };
+window.closeCancelModal = ()=>cancelModal.classList.remove('open');
+document.getElementById('confirmCancelBtn').onclick = async ()=>{
+  if(!pendingCancelId) return;
+  try{ await apiFetch('/api/bookings/'+pendingCancelId+'/cancel', {method:'PATCH'}); }catch{}
+  const all = getBookings(); const b = all.find(x=>x.id===pendingCancelId);
+  if(b){ b.status='cancelled'; writeJSON(LS_BOOKINGS, all); }
+  closeCancelModal();
+  allBk = await myBookingsAsync();
+  paintStats(); paintBookings();
+  toast('Booking cancelled');
+};
+
+const revModal = document.getElementById('revModal');
+window.openRev = (equipId, bookingId)=>{ document.getElementById('revEquipId').value=equipId; document.getElementById('revBookingId').value=bookingId; revModal.classList.add('open'); };
+window.closeRev = ()=>revModal.classList.remove('open');
+document.getElementById('revForm').onsubmit = async e=>{
+  e.preventDefault();
+  try{
+    await apiFetch('/api/reviews', {method:'POST', body:JSON.stringify({
+      equipId: document.getElementById('revEquipId').value, bookingId: document.getElementById('revBookingId').value,
+      rating: Number(document.getElementById('revStars').value), comment: document.getElementById('revComment').value
+    })});
+  }catch{}
+  closeRev(); toast('Thank you for your review! ★');
+  await refreshEquipmentFromAPI(); paintEquipment();
+};
+
+const invModal = document.getElementById('invModal');
+window.openInv = (id)=>{
+  const b = allBk.find(x=>x.id===id); if(!b) return;
+  const sub = Math.round(b.total / 1.05), gst = b.total - sub;
+  document.getElementById('invBody').innerHTML = `
+    <div style="border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:8px">
+      <div style="display:flex;justify-content:space-between"><b>AgriRent Tax Invoice</b><span>#${b.id}</span></div>
+      <div class="hint">Farmer: ${b.name || u.name} (${b.email})</div>
+      <div class="hint">Delivery: ${b.address}</div>
+      <hr style="border:0;border-top:1px dashed var(--line)">
+      <div><b>Machine:</b> ${b.equipName}</div>
+      <div><b>Duration:</b> ${b.from} to ${b.to} (${b.days} day(s))</div>
+      <div><b>Payment:</b> ${(b.payMethod||'cod').toUpperCase()} (${b.payStatus||'pending'}) ${b.txnId ? '• '+b.txnId : ''}</div>
+      <div style="display:flex;justify-content:space-between"><span>Taxable Value</span><span>${money(sub)}</span></div>
+      <div style="display:flex;justify-content:space-between"><span>GST (5%)</span><span>${money(gst)}</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:18px;font-weight:800;border-top:1px solid var(--line);padding-top:8px"><span>Total</span><span>${money(b.total)}</span></div>
+    </div>
+    <button class="btn btn-primary" onclick="window.print()">🖨️ Print / Save PDF</button>`;
+  invModal.classList.add('open');
+};
+window.closeInv = ()=>invModal.classList.remove('open');
+
+/* ---- Weather 7-Day Strip ---- */
+const WEATHER_MAP = {
+  punjab: { temp:'22°C', cond:'Clear & Sunny', hum:'46%', wind:'8 km/h', rain:'5%', tip:'Great conditions for wheat top-dressing & boom/drone spraying between 7–11 AM.', days:[['Today','☀️','22°'],['Thu','☀️','23°'],['Fri','⛅','21°'],['Sat','☀️','22°'],['Sun','☀️','24°'],['Mon','⛅','22°'],['Tue','☀️','23°']] },
+  haryana: { temp:'23°C', cond:'Partly Cloudy', hum:'50%', wind:'10 km/h', rain:'10%', tip:'Low wind speed — ideal for herbicide spraying and rotavator land prep.', days:[['Today','⛅','23°'],['Thu','☀️','24°'],['Fri','☀️','24°'],['Sat','⛅','22°'],['Sun','☀️','23°'],['Mon','☀️','25°'],['Tue','⛅','23°']] },
+  mp: { temp:'26°C', cond:'Dry & Mild', hum:'38%', wind:'7 km/h', rain:'0%', tip:'Optimal dry window for harvesting, threshing & grain transport.', days:[['Today','☀️','26°'],['Thu','☀️','27°'],['Fri','☀️','27°'],['Sat','☀️','26°'],['Sun','⛅','25°'],['Mon','☀️','27°'],['Tue','☀️','28°']] },
+  mh: { temp:'28°C', cond:'Warm & Breezy', hum:'42%', wind:'14 km/h', rain:'15%', tip:'Schedule drip irrigation in morning hours; moderate wind for drone spray.', days:[['Today','⛅','28°'],['Thu','☀️','29°'],['Fri','🌦️','26°'],['Sat','⛅','27°'],['Sun','☀️','28°'],['Mon','☀️','29°'],['Tue','☀️','29°']] },
+  up: { temp:'21°C', cond:'Morning Mist', hum:'62%', wind:'6 km/h', rain:'5%', tip:'Wait until 9:30 AM for dew to clear before running combine harvesters.', days:[['Today','🌫️','21°'],['Thu','☀️','22°'],['Fri','☀️','23°'],['Sat','🌫️','20°'],['Sun','☀️','22°'],['Mon','☀️','23°'],['Tue','⛅','22°']] },
+  guj: { temp:'29°C', cond:'Sunny', hum:'35%', wind:'11 km/h', rain:'0%', tip:'Good window for cotton picking and solar pump irrigation.', days:[['Today','☀️','29°'],['Thu','☀️','30°'],['Fri','☀️','30°'],['Sat','☀️','29°'],['Sun','☀️','29°'],['Mon','⛅','28°'],['Tue','☀️','30°']] },
+  tn: { temp:'27°C', cond:'Light Showers', hum:'70%', wind:'12 km/h', rain:'35%', tip:'Check radar before spraying; prioritize field drainage & bund checks.', days:[['Today','🌦️','27°'],['Thu','🌧️','25°'],['Fri','⛅','27°'],['Sat','☀️','28°'],['Sun','☀️','29°'],['Mon','🌦️','27°'],['Tue','⛅','28°']] }
+};
+function renderWeather(){
+  const w = WEATHER_MAP[document.getElementById('weatherCity').value] || WEATHER_MAP.punjab;
+  document.getElementById('weatherBox').innerHTML = `
+    <div class="spec">
+      <div><b>Temperature</b><br>${w.temp} • ${w.cond}</div>
+      <div><b>Wind & Humidity</b><br>${w.wind} • ${w.hum}</div>
+      <div><b>Rain Chance</b><br>${w.rain}</div>
+      <div><b>Spray Suitability</b><br>${parseInt(w.wind)<=12?'✅ Safe to Spray':'⚠️ Moderate Wind'}</div>
+    </div>
+    <div class="weather-strip">${w.days.map((d,i)=>`<div class="w-day ${i===0?'today':''}"><span class="hint">${d[0]}</span><div style="font-size:22px;margin:4px 0">${d[1]}</div><b>${d[2]}</b></div>`).join('')}</div>
+    <div class="alert success show" style="margin-top:12px">💡 <b>Field Advisory:</b> ${w.tip}</div>`;
+}
+window.renderWeather = renderWeather;
+
+/* ---- Mandi Table + Harvest Estimator ---- */
+function renderMandi(){
+  const q = document.getElementById('mandiQ').value.toLowerCase().trim();
+  const rows = mandiData.filter(m=>!q || (m.crop+m.mandi).toLowerCase().includes(q));
+  document.querySelector('#mandiTbl tbody').innerHTML = rows.map(m=>`<tr>
+    <td><b>${m.crop}</b></td>
+    <td>${m.mandi}</td>
+    <td>${m.msp ? money(m.msp) : '—'}</td>
+    <td><b>${money(m.modal)}</b> / Qtl</td>
+    <td>${svgSparkline(m.history, m.trend.startsWith('+'))}</td>
+    <td><span class="pill ${m.trend.startsWith('+')?'confirmed':'pending'}">${m.trend}</span></td>
+  </tr>`).join('');
+
+  const hSel = document.getElementById('harvestCrop');
+  if(!hSel.options.length){
+    hSel.innerHTML = mandiData.map((m,i)=>`<option value="${i}">${m.crop} (${money(m.modal)}/Qtl)</option>`).join('');
+    calcHarvest();
+  }
+}
+window.renderMandi = renderMandi;
+function calcHarvest(){
+  const idx = Number(document.getElementById('harvestCrop').value || 0);
+  const qtl = Math.max(1, Number(document.getElementById('harvestQtl').value || 1));
+  const m = mandiData[idx] || mandiData[0];
+  document.getElementById('harvestOut').textContent = `Est. Revenue: ${money(qtl * m.modal)} ${m.msp ? '(vs MSP '+money(qtl*m.msp)+')' : ''}`;
+}
+window.calcHarvest = calcHarvest;
+
+/* ---- Acreage Calculator ---- */
+function calcEstimate(){
+  const acres = Math.max(1, Number(document.getElementById('calcAcres').value || 1));
+  const op = document.getElementById('calcOp').value;
+  const specs = {
+    plough: { machine:'50–75HP Tractor + 7ft Rotavator', cat:'Tillage', ratePerAcreHr:0.9, dayRate:2150, hrsPerDay:7 },
+    sow: { machine:'Seed-Cum-Fertilizer Drill (9-Row)', cat:'Seeding', ratePerAcreHr:0.75, dayRate:700, hrsPerDay:7 },
+    spray: { machine:'Agri Spray Drone (10L) / Boom Sprayer', cat:'Drones', ratePerAcreHr:0.25, dayRate:2500, hrsPerDay:6 },
+    harvest: { machine:'Combine Harvester (14ft)', cat:'Harvesters', ratePerAcreHr:0.85, dayRate:5500, hrsPerDay:7 },
+    irrigate: { machine:'7.5HP Solar + Diesel Pump Set', cat:'Irrigation', ratePerAcreHr:2.0, dayRate:550, hrsPerDay:8 }
+  };
+  const s = specs[op];
+  const hrs = (acres * s.ratePerAcreHr).toFixed(1);
+  const days = Math.max(1, Math.ceil(hrs / s.hrsPerDay));
+  document.getElementById('calcResult').innerHTML = `<span><b>Recommended:</b> ${s.machine}<br><span class="hint">Est. Time: ~${hrs} hrs (${days} day${days>1?'s':''})</span></span><b>${money(days * s.dayRate)}</b>`;
+  document.getElementById('calcLink').href = 'browse.html?cat=' + encodeURIComponent(s.cat);
+}
+window.calcEstimate = calcEstimate;
+
+function renderSoil(){
+  const soil = document.getElementById('soilType').value, crop = document.getElementById('soilCrop').value;
+  const npk = { wheat:'120 : 60 : 40 kg/ha', paddy:'100 : 50 : 50 kg/ha', cotton:'120 : 60 : 60 kg/ha', soybean:'30 : 60 : 40 kg/ha' }[crop];
+  const note = { alluvial:'Rich in potash; split nitrogen into 3 doses.', black:'High moisture retention; deep chisel ploughing helps.', red:'Apply FYM compost + zinc sulphate before sowing.' }[soil];
+  document.getElementById('soilOut').innerHTML = `<div><b>Recommended N:P:K</b><br>${npk}</div><div><b>Soil Tip</b><br>${note}</div>`;
+}
+window.renderSoil = renderSoil;
+
+/* ---- Chat ---- */
+function paintMessages(){
+  const box = document.getElementById('chatList');
+  if(!messages.length){ box.innerHTML = '<div class="empty">No messages yet. Ask any equipment owner a question!</div>'; return; }
+  box.innerHTML = [...messages].reverse().map(m=>{
+    const isMe = m.from_email === u.email;
+    return `<div class="chat-msg ${isMe?'me':'them'}">
+      <div style="font-size:11px;opacity:.75;margin-bottom:3px">${isMe?'You':(m.from_name||m.from_email)} • ${m.equip_name||'Inquiry'}</div>
+      <div>${m.body}</div>
+    </div>`;
+  }).join('');
+}
+document.getElementById('chatForm').onsubmit = async e=>{
+  e.preventDefault();
+  const sel = document.getElementById('chatEquip');
+  const opt = sel.options[sel.selectedIndex];
+  await sendMessage({
+    toEmail: opt?.dataset?.owner || 'renter@agrirent.com',
+    equipId: sel.value,
+    equipName: opt?.textContent || 'Equipment',
+    body: document.getElementById('chatBody').value
+  });
+  document.getElementById('chatBody').value = '';
+  messages = await fetchMessages();
+  paintStats(); paintMessages();
+  toast('Message sent to owner 💬');
+};
+
+document.getElementById('profForm').onsubmit = async e=>{
+  e.preventDefault();
+  await updateProfile({ name:document.getElementById('pName').value, phone:document.getElementById('pPhone').value, location:document.getElementById('pLoc').value });
+  toast('Farm profile updated ✅');
+};
+document.getElementById('helpForm').onsubmit = e=>{ e.preventDefault(); toast('Helpdesk ticket submitted! Our agronomist will call shortly.'); e.target.reset(); };
+
+(async function init(){
+  populateCategories(); renderWeather(); calcEstimate(); renderMandi(); renderSoil();
+  paintStats(); paintEquipment(); paintBookings(); paintMessages();
+  try{
+    await refreshEquipmentFromAPI();
+    populateCategories();
+    wishlist = await getWishlistAsync();
+    allBk = await myBookingsAsync();
+    messages = await fetchMessages();
+    const md = await apiFetch('/api/agri/mandi');
+    if(md.prices){ mandiData = md.prices; renderMandi(); }
+    paintStats(); paintEquipment(); paintBookings(); paintMessages();
+  }catch{}
+})();
+</script>
+</body>
+</html>

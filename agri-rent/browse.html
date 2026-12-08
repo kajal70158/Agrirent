@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Browse Equipment — AgriRent</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar"><div class="container nav">
+  <a class="brand" href="farmer-portal.html"><span class="brand-mark">🚜</span><span><small>AgriRent</small><strong>Khet • Machine • Rent</strong></span></a>
+  <nav class="nav-links"></nav>
+  <div class="nav-right" id="navRight"></div>
+</div></header>
+
+<main class="container section">
+  <div class="section-head">
+    <div><h2>Browse Verified Equipment</h2><p id="count"></p></div>
+    <a class="btn btn-ghost btn-sm" href="farmer-portal.html">← Back to Farmer Portal</a>
+  </div>
+
+  <div class="filters">
+    <div class="searchbar"><input id="q" class="input" data-i18n-ph="search_ph" placeholder="🔍 Search tractor, sprayer, drone, location…"></div>
+    <select id="cat" class="input" style="max-width:180px"><option value="">All categories</option></select>
+    <select id="sort" class="input" style="max-width:180px"><option value="">Sort: Popular</option><option value="low">Price: Low → High</option><option value="high">Price: High → Low</option><option value="rating">Top rated</option></select>
+    <label class="hint" style="display:flex;align-items:center;gap:6px;font-weight:700;cursor:pointer"><input type="checkbox" id="opOnly"> 👨‍🌾 With Operator</label>
+  </div>
+
+  <div class="grid" id="list"></div>
+  <div class="empty" id="empty" style="display:none">No machines match your search. Try a different keyword.</div>
+</main>
+
+<footer class="footer"><div class="container"><p>© 2026 AgriRent • Made for farmers 🌾</p></div></footer>
+<script src="js/config.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/store.js"></script>
+<script>
+const u = requireAuth();
+if(u) renderNavbar('browse');
+
+const params = new URLSearchParams(location.search);
+let all = allEquipment();
+let wishlist = getLocalWishlist();
+const catSel = document.getElementById('cat');
+
+function fillCats(){
+  const cats = [...new Set(all.map(e=>e.category))];
+  const cur = catSel.value || params.get('cat') || '';
+  catSel.innerHTML = `<option value="">All categories</option>` + cats.map(c=>`<option value="${c}">${c}</option>`).join('');
+  if(cur) catSel.value = cur;
+}
+fillCats();
+if(params.get('q')) document.getElementById('q').value = params.get('q');
+
+function apply(){
+  const q = document.getElementById('q').value.toLowerCase().trim();
+  const c = catSel.value, s = document.getElementById('sort').value, op = document.getElementById('opOnly').checked;
+  let r = all.filter(e => (!c || e.category===c) && (!op || e.operatorIncluded) && (!q || (e.name+e.location+e.category+(e.desc||'')).toLowerCase().includes(q)));
+  if(s==='low') r=[...r].sort((a,b)=>a.price-b.price);
+  if(s==='high') r=[...r].sort((a,b)=>b.price-a.price);
+  if(s==='rating') r=[...r].sort((a,b)=>b.rating-a.rating);
+  document.getElementById('list').innerHTML = r.map(e=>equipmentCard(e,{wishlist})).join('');
+  document.getElementById('empty').style.display = r.length? 'none':'block';
+  document.getElementById('count').textContent = r.length + ' verified machines available';
+}
+window.onToggleWish = async (id)=>{
+  wishlist = await toggleWishlist(id);
+  apply();
+  toast(wishlist.includes(id) ? 'Saved to favorites ❤️' : 'Removed from saved');
+};
+['q','cat','sort','opOnly'].forEach(id=>document.getElementById(id).addEventListener('input',apply));
+apply();
+(async()=>{ await refreshEquipmentFromAPI(); all = allEquipment(); wishlist = await getWishlistAsync(); fillCats(); apply(); })();
+</script>
+</body>
+</html>
