@@ -367,7 +367,7 @@ function imgFallback(el){ el.onerror=null; el.src=FALLBACK_IMG; }
 function langSwitcher(){
   const l = (window.getLang? getLang() : 'en');
   return `<span class="lang-switch" style="display:inline-flex;background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:3px;gap:2px">
-    ${['en','hi','mr'].map(c=>`<button class="lang-btn btn-sm" data-lang="${c}" onclick="setLang('${c}')" style="border:0;background:${l===c?'var(--green-800)':'transparent'};color:${l===c?'#fff':'var(--green-900)'};border-radius:999px;padding:5px 9px;font-weight:800;cursor:pointer;font-size:12px">${c==='en'?'EN':c==='hi'?'हिं':c==='mr'?'मर':c}</button>`).join('')}
+    ${['en','hi'].map(c=>`<button class="lang-btn btn-sm" data-lang="${c}" onclick="setLang('${c}')" style="border:0;background:${l===c?'var(--green-800)':'transparent'};color:${l===c?'#fff':'var(--green-900)'};border-radius:999px;padding:5px 9px;font-weight:800;cursor:pointer;font-size:12px">${c==='en'?'EN':'हिं'}</button>`).join('')}
   </span>`;
 }
 

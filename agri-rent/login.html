@@ -44,21 +44,6 @@
   </div>
 </div>
 
-<!-- Google Login Picker Modal -->
-<div class="modal-back" id="gModal">
-  <div class="modal" style="max-width:460px">
-    <div class="modal-head"><b>Login with Google</b><button class="btn btn-sm" style="background:#ffffff22;color:#fff" onclick="closeGoogleModal()">✕</button></div>
-    <div class="modal-body">
-      <div class="alert error" id="gErr"></div>
-      <div id="gRegisteredList" class="form-grid"></div>
-      <form id="gForm" class="form-grid">
-        <div><label class="lbl">Google Email</label><input id="gEmail" type="email" class="input" placeholder="yourname@gmail.com" required></div>
-        <button class="btn btn-primary" type="submit">Continue with Google →</button>
-      </form>
-    </div>
-  </div>
-</div>
-
 <script src="js/config.js"></script>
 <script src="js/i18n.js"></script>
 <script src="js/store.js"></script>
@@ -92,39 +77,6 @@ document.getElementById('f').onsubmit = async e=>{
   }catch(ex){ fail(ex.message); }
   finally{ b.textContent='Login & Open My Portal →'; b.disabled=false; }
 };
-
-const gModal = document.getElementById('gModal');
-function closeGoogleModal(){ gModal.classList.remove('open'); }
-window.closeGoogleModal = closeGoogleModal;
-
-document.getElementById('googleLoginBtn').onclick = ()=>{
-  document.getElementById('gErr').classList.remove('show');
-  const gEmailInput = document.getElementById('gEmail');
-  if(qs.get('email')) gEmailInput.value = qs.get('email');
-  const googleUsers = getUsers().filter(u=>u.authProvider==='google');
-  const box = document.getElementById('gRegisteredList');
-  box.innerHTML = googleUsers.length
-    ? `<div class="hint">Your registered Google accounts:</div>` + googleUsers.map(u=>`
-      <button type="button" class="g-acc" onclick="doGoogleLogin('${u.email}')">
-        <span class="g-avatar">${(u.name||'G')[0].toUpperCase()}</span>
-        <span><b>${u.name}</b> (${normalizeRole(u.role)})<br><span class="hint">${u.email}</span></span>
-      </button>`).join('')
-    : `<p class="hint" style="margin:0">Enter the Google email you signed up with (or <a href="signup.html" style="color:var(--green-700);font-weight:700">sign up with Google</a> first).</p>`;
-  gModal.classList.add('open');
-};
-gModal.addEventListener('click', e=>{ if(e.target===gModal) closeGoogleModal(); });
-
-async function doGoogleLogin(email){
-  const gErr = document.getElementById('gErr'); gErr.classList.remove('show');
-  try{
-    const u = await googleLogin({email});
-    closeGoogleModal();
-    toast('Logged in with Google!');
-    location.href = next || portalUrl(u);
-  }catch(ex){ gErr.textContent = ex.message; gErr.classList.add('show'); }
-}
-window.doGoogleLogin = doGoogleLogin;
-document.getElementById('gForm').onsubmit = e=>{ e.preventDefault(); doGoogleLogin(document.getElementById('gEmail').value); };
 </script>
 </body>
 </html>

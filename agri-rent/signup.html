@@ -58,34 +58,7 @@
       <div class="glass"><span><b>12,400+</b><br><small style="opacity:.8">Active Farmers</small></span><span style="font-size:24px">🌾</span></div>
       <div class="glass"><span><b>850+</b><br><small style="opacity:.8">Verified Machines</small></span><span style="font-size:24px">🚜</span></div>
       <div class="glass"><span><b>0% Fee</b><br><small style="opacity:.8">Owner Payouts</small></span><span style="font-size:24px">💰</span></div>
-      <div class="glass"><span><b>3 Langs</b><br><small style="opacity:.8">EN • हिंदी • मराठी</small></span><span style="font-size:24px">🌐</span></div>
-    </div>
-  </div>
-</div>
-
-<!-- Google Account Chooser Modal -->
-<div class="modal-back" id="gModal">
-  <div class="modal" style="max-width:460px">
-    <div class="modal-head"><b>Sign up with Google</b><button class="btn btn-sm" style="background:#ffffff22;color:#fff" onclick="closeGoogleModal()">✕</button></div>
-    <div class="modal-body">
-      <div class="alert error" id="gErr"></div>
-      <p class="hint" style="margin:0">Registering for: <b id="gRoleLabel">🌾 Farmer Portal</b></p>
-      <div class="form-grid">
-        <button type="button" class="g-acc" onclick="pickQuickGoogle('Ramesh Farmer','ramesh.farmer@gmail.com')">
-          <span class="g-avatar">R</span>
-          <span><b>Ramesh Farmer</b><br><span class="hint">ramesh.farmer@gmail.com</span></span>
-        </button>
-        <button type="button" class="g-acc" onclick="pickQuickGoogle('Suresh Rentals','suresh.rentals@gmail.com')">
-          <span class="g-avatar" style="background:#5a3b18">S</span>
-          <span><b>Suresh Rentals</b><br><span class="hint">suresh.rentals@gmail.com</span></span>
-        </button>
-      </div>
-      <div class="divider">or enter your Google account</div>
-      <form id="gForm" class="form-grid">
-        <div><label class="lbl">Google Email</label><input id="gEmail" type="email" class="input" placeholder="yourname@gmail.com" required></div>
-        <div><label class="lbl">Full Name</label><input id="gName" class="input" placeholder="Your full name"></div>
-        <button class="btn btn-primary" type="submit">Continue with Google →</button>
-      </form>
+      <div class="glass"><span><b>2 Langs</b><br><small style="opacity:.8">EN • हिंदी</small></span><span style="font-size:24px">🌐</span></div>
     </div>
   </div>
 </div>
@@ -105,7 +78,6 @@ function selectRole(r){
   selectedRole = r;
   roleFarmer.classList.toggle('sel', r==='Farmer');
   roleRenter.classList.toggle('sel', r==='Renter');
-  document.getElementById('gRoleLabel').textContent = r==='Renter' ? '🚜 Renter Portal (Owner)' : '🌾 Farmer Portal';
 }
 roleFarmer.onclick = ()=>selectRole('Farmer');
 roleRenter.onclick = ()=>selectRole('Renter');
@@ -122,32 +94,15 @@ document.getElementById('f').onsubmit = async e=>{
   const p1=pass.value, p2=document.getElementById('pass2').value;
   if(p1!==p2){ err.textContent='Passwords do not match.'; err.classList.add('show'); return; }
   const emailVal = document.getElementById('email').value.trim();
+  const displayName = emailVal.split('@')[0] || 'AgriRent User';
   const b=document.getElementById('btn'); b.textContent='Creating account…'; b.disabled=true;
   try{
-    await signup({ name:document.getElementById('name').value, email:emailVal, phone:document.getElementById('phone').value, role:selectedRole, password:p1 });
+    await signup({ name:displayName, email:emailVal, phone:'', role:selectedRole, password:p1 });
     toast('Account created! Redirecting to login…');
     location.href = 'login.html?registered=1&role=' + encodeURIComponent(selectedRole) + '&email=' + encodeURIComponent(emailVal);
   }catch(ex){ err.textContent=ex.message; err.classList.add('show'); }
   finally{ b.textContent='Create Account & Continue to Login →'; b.disabled=false; }
 };
-
-const gModal = document.getElementById('gModal');
-function closeGoogleModal(){ gModal.classList.remove('open'); }
-window.closeGoogleModal = closeGoogleModal;
-document.getElementById('googleBtn').onclick = ()=>{ document.getElementById('gErr').classList.remove('show'); gModal.classList.add('open'); };
-gModal.addEventListener('click', e=>{ if(e.target===gModal) closeGoogleModal(); });
-
-async function completeGoogleSignup(name, email){
-  const gErr = document.getElementById('gErr'); gErr.classList.remove('show');
-  try{
-    await googleSignup({name, email, role: selectedRole});
-    closeGoogleModal();
-    toast('Google account registered! Please login.');
-    location.href = 'login.html?registered=1&google=1&role=' + encodeURIComponent(selectedRole) + '&email=' + encodeURIComponent(email);
-  }catch(ex){ gErr.textContent = ex.message; gErr.classList.add('show'); }
-}
-window.pickQuickGoogle = (name, email)=>completeGoogleSignup(name, email);
-document.getElementById('gForm').onsubmit = e=>{ e.preventDefault(); completeGoogleSignup(document.getElementById('gName').value, document.getElementById('gEmail').value); };
 </script>
 </body>
 </html>

@@ -351,7 +351,7 @@ const EN_TO_HI = {
   '₹0 (0% Launch Offer)': '₹0 (0% लॉन्च ऑफर)'
 };
 
-function getLang(){ return localStorage.getItem('agrirent_lang') || 'en'; }
+function getLang(){ const l = localStorage.getItem('agrirent_lang') || 'en'; return l === 'hi' ? 'hi' : 'en'; }
 function setLang(l){
   localStorage.setItem('agrirent_lang', l);
   if(window.renderNavbar) renderNavbar();
