@@ -239,7 +239,11 @@ function logout(){ setSession(null); apiToken.set(null); location.href='login.ht
 
 function allEquipment(){
   const custom = readJSON(LS_CUSTOM_EQUIP, []);
-  const apiEq = readJSON('agrirent_api_equip', []);
+  const baseMap = new Map(BASE_EQUIPMENT.map(e=>[e.id, e]));
+  const apiEq = readJSON('agrirent_api_equip', []).map(e=>{
+    const b = baseMap.get(e.id);
+    return b ? {...e, img: b.img} : e;
+  });
   const seen = new Set([...custom, ...apiEq].map(e=>e.id));
   const base = BASE_EQUIPMENT.filter(e=>!seen.has(e.id));
   return [...custom, ...apiEq, ...base];
